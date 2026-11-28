@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Конструктор календаря — A4 альбомний (12 місяців + 2 стор. свят)</title>
+
+    <!-- Бібліотеки для формування багатосторінкового PDF у форматі A4 альбомний -->
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+
+    <style>
+        /* =====================================================================
+           1. БАЗОВІ ЗМІННІ ТА СКИДАННЯ СТИЛІВ
+           ===================================================================== */
+        :root {
+            --surface: #ffffff;
+            --surface-soft: #f1f5f9;
+            --border: #cbd5e1;
+            --ink: #0f172a;
+            --muted: #475569;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: transparent;
+            color: var(--ink);
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* Зовнішня оболонка віджета всередині iframe */
+        .widget-shell {
+            width: 100%;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+        }
+
+        /* =====================================================================
+           2. ПАНЕЛЬ НАЛАШТУВАНЬ КАЛЕНДАРЯ
+           ===================================================================== */
+        .cal-toolbar {
+            background: #1e293b;
+            color: #f8fafc;
+            padding: 10px 12px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            border-bottom: 3px solid #3b82f6;
+        }
+
+        .cal-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: #334155;
+            color: #f8fafc;
+            padding: 5px 9px;
+            border-radius: 6px;
+            font-size: 12.5px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .pill:hover {
+            background: #475569;
+        }
+
+        .pill input[type="checkbox"] {
+            accent-color: #3b82f6;
+            cursor: pointer;
+        }
+
+        select#year-select {
+            background: #ffffff;
+            color: #0f172a;
+            font-weight: 700;
+            font-size: 12.5px;
+            padding: 4px 8px;
+            border-radius: 5px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn {
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 700;
+            border: none;
+            border-radius: 6px;
+            padding: 6px 11px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn-preview {
+            background: #2563eb;
+            color: #ffffff;
+        }
+        .btn-preview:hover { background: #1d4ed8; }
+
+        .btn-print {
+            background: #f59e0b;
+            color: #111827;
+        }
+        .btn-print:hover { background: #d97706; }
+
+        /* Спадаюче меню формату скачування (PDF / HTML / JSON) */
+        .dropdown {
+            position: relative;
+            display: inline-flex;
+        }
+
+        .btn-dl-main {
+            background: #10b981;
+            color: #ffffff;
+            border-top-right-radius: 0;
+            border-bottom-right-radius: 0;
+        }
+        .btn-dl-main:hover { background: #059669; }
+
+        .btn-dl-toggle {
+            background: #059669;
+            color: #ffffff;
+            border-top-left-radius: 0;
+            border-bottom-left-radius: 0;
+            border-left: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 6px 8px;
+        }
+
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: calc(100% + 5px);
+            min-width: 215px;
+            background: #ffffff;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+            z-index: 50;
+            overflow: hidden;
+        }
+
+        .dropdown.open .dropdown-menu {
+            display: block;
+        }
+
+        .dropdown-item {
+            width: 100%;
+            text-align: left;
+            background: transparent;
+            border: none;
+            padding: 8px 12px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #0f172a;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .dropdown-item:hover {
+            background: #eff6ff;
+            color: #1d4ed8;
+        }
+
+        .dropdown-item span.badge {
+            font-size: 10.5px;
+            background: #e2e8f0;
+            color: #334155;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        /* =====================================================================
+           3. ФОРМА ВЛАСНИХ ПОДІЙ ТА ШВИДКІ ШАБЛОНИ
+           ===================================================================== */
+        .events-bar {
+            padding: 10px 12px;
+            background: #f8fafc;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .preset-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+
+        .preset-btn {
+            background: #e2e8f0;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+            border-radius: 999px;
+            padding: 4px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .preset-btn:hover {
+            background: #dbeafe;
+            border-color: #60a5fa;
+            color: #1d4ed8;
+        }
+
+        .events-form {
+            display: grid;
+            grid-template-columns: 150px minmax(150px, 1fr) 125px auto auto;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .events-form input[type="date"],
+        .events-form input[type="text"],
+        .events-form select {
+            height: 32px;
+            padding: 0 8px;
+            border: 1px solid #94a3b8;
+            border-radius: 6px;
+            font-size: 12.5px;
+            background: #fff;
+            color: #0f172a;
+        }
+
+        .repeat-lbl {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .btn-add {
+            background: #2563eb;
+            color: #fff;
+            height: 32px;
+            padding: 0 12px;
+        }
+
+        .events-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .ev-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-left: 4px solid #7dd3fc;
+            border-radius: 5px;
+            padding: 3px 8px;
+            font-size: 12px;
+        }
+
+        .ev-chip button {
+            border: none;
+            background: transparent;
+            color: #dc2626;
+            font-weight: 800;
+            cursor: pointer;
+            padding: 0;
+        }
+
+        /* =====================================================================
+           4. МАСШТАБУВАННЯ АРКУШІВ А4 ТА ПОВНОЕКРАННИЙ РЕЖИМ
+           ===================================================================== */
+        .calendar-stage {
+            padding: 14px 10px 18px;
+            background: var(--surface-soft);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .scale-wrapper {
+            position: relative;
+            overflow: hidden;
+            margin: 0 auto;
+        }
+
+        .scale-inner {
+            transform-origin: top left;
+            position: relative;
+        }
+
+        /* Повноекранний режим перегляду А4 поверх сторінки та сайдбарів */
+        body.fullscreen-a4 .widget-shell {
+            position: fixed;
+            inset: 0;
+            z-index: 999999;
+            border-radius: 0;
+            border: none;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #1e293b;
+        }
+
+        body.fullscreen-a4 .events-bar {
+            display: none;
+        }
+
+        body.fullscreen-a4 .calendar-stage {
+            flex: 1;
+            background: #334155;
+            padding: 12px;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .a4-nav {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            color: #f8fafc;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        body.fullscreen-a4 .a4-nav {
+            display: flex;
+        }
+
+        .a4-nav button {
+            background: #475569;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            padding: 5px 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .a4-nav button:hover {
+            background: #64748b;
+        }
+
+        /* =====================================================================
+           5. ВЕРСТКА ПОМІСЯЧНОГО АРКУША A4 LANDSCAPE (297mm x 209.5mm)
+           ===================================================================== */
+        .page {
+            width: 297mm;
+            height: 209.5mm;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            position: relative;
+            overflow: hidden;
+            font-family: 'Arial Black', Arial, sans-serif;
+            page-break-after: always;
+            break-after: page;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+
+        .page:last-child {
+            page-break-after: auto;
+            break-after: auto;
+        }
+
+        .month-header {
+            width: 280mm;
+            height: 14mm;
+            margin-top: 5mm;
+            margin-bottom: 3mm;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .month-title {
+            font-size: 27pt;
+            font-weight: bold;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 25px;
+            line-height: 1;
+        }
+
+        .month-emoji {
+            font-size: 30pt;
+            opacity: 0.85;
+            line-height: 1;
+        }
+
+        .mirror {
+            transform: scaleX(-1);
+            display: inline-block;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 40mm);
+            border-left: 0.5mm solid #000;
+            border-top: 0.5mm solid #000;
+        }
+
+        .weekday-name,
+        .cell {
+            width: 40mm;
+            border-right: 0.5mm solid #000;
+            border-bottom: 0.5mm solid #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .weekday-name {
+            height: 10mm;
+            font-weight: bold;
+            font-size: 14pt;
+        }
+
+        .cell {
+            height: 28mm;
+            position: relative;
+        }
+
+        .col-5 .date-num,
+        .col-6 .date-num {
+            color: #c00000;
+        }
+
+        .date-num {
+            font-size: 52pt;
+            font-weight: bold;
+            line-height: 1;
+            z-index: 1;
+        }
+
+        .date-num.outline {
+            color: transparent;
+            -webkit-text-stroke: 1pt black;
+        }
+
+        .is-holiday .date-num {
+            text-decoration: underline;
+            color: #BB0102 !important;
+        }
+
+        .main-h,
+        .main-c {
+            background-color: #DA9697 !important;
+        }
+
+        .main-l .date-num {
+            text-decoration: underline;
+        }
+
+        .cell.has-custom-event .date-num {
+            text-decoration: underline;
+            text-decoration-thickness: 3px;
+        }
+
+        .custom-dot {
+            position: absolute;
+            bottom: 1.5mm;
+            left: 1.5mm;
+            right: 1.5mm;
+            max-height: 4.5mm;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-family: system-ui, -apple-system, sans-serif;
+            font-size: 7.5pt;
+            font-weight: 800;
+            color: #0f172a;
+            background: rgba(255, 255, 255, 0.82);
+            border: 0.3mm solid rgba(0, 0, 0, 0.45);
+            border-radius: 1mm;
+            padding: 0.3mm 1mm;
+            line-height: 1.15;
+            z-index: 2;
+        }
+
+        .icon {
+            position: absolute;
+            top: 1mm;
+            left: 1.5mm;
+            font-size: 14pt;
+            line-height: 1;
+            z-index: 2;
+        }
+
+        .moon-unit {
+            position: absolute;
+            top: 1.5mm;
+            right: 1.5mm;
+            width: 6mm;
+            height: 6mm;
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            z-index: 2;
+        }
+
+        /* Резервні символи, якщо PNG-файли ще не завантажено в репозиторій */
+        body.missing-cross .rel-icon.cross::before { content: "✝"; font-size: 13pt; color: #7f1d1d; font-weight: 900; }
+        body.missing-trident .state-icon.trident::before { content: "🔱"; font-size: 12pt; }
+        body.missing-moon .moon-unit[data-moon-fallback]::before { content: attr(data-moon-fallback); font-size: 5mm; line-height: 6mm; display: block; text-align: center; }
+
+        .col-0 { background-color: #a8d08d; }
+        .col-1 { background-color: #9bc2e6; }
+        .col-2 { background-color: #E2B478; }
+        .col-3 { background-color: #c5a3df; }
+        .col-4 { background-color: #ffe699; }
+        .col-5 { background-color: #f4b084; }
+        .col-6 { background-color: #E6B8B8; }
+
+        .holiday-container {
+            height: 28mm;
+            background-color: #fffaf0;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            padding: 1.2mm 2.5mm;
+            color: #604E7A;
+            overflow: hidden;
+            font-weight: bold;
+            line-height: 1.15;
+            white-space: nowrap;
+            gap: 1.2mm;
+        }
+
+        .calendar-grid .holiday-container {
+            border-right: 0.5mm solid #000;
+            border-bottom: 0.5mm solid #000;
+        }
+
+        .full-width {
+            width: 280mm;
+            border-left: 0.5mm solid #000;
+            border-right: 0.5mm solid #000;
+            border-bottom: 0.5mm solid #000;
+        }
+
+        .easter-font {
+            font-family: 'Bernard MT Condensed', 'Arial Black', sans-serif !important;
+            font-size: 50pt;
+            font-weight: normal;
+            line-height: 1;
+            -webkit-text-stroke: 1pt gold;
+        }
+
+        .state-icon.trident {
+            display: inline-block;
+            width: 2em;
+            height: 2em;
+            background: url("trident.png") no-repeat center / contain;
+            vertical-align: middle;
+        }
+
+        .rel-icon.cross {
+            display: inline-block;
+            width: 1.6em;
+            height: 1.6em;
+            background: url("cross.png") no-repeat center / contain;
+            vertical-align: middle;
+        }
+
+        /* =====================================================================
+           6. 2-СТОРІНКОВИЙ ЛИСТ "ДАТИ СВЯТ" (ФОРМАТ A4 АЛЬБОМНИЙ)
+           ===================================================================== */
+        .holidays-sheet {
+            width: 100%;
+            height: 100%;
+            box-sizing: border-box;
+            padding: 6mm 14mm;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            font-family: 'Arial', sans-serif;
+            background: #ffffff;
+        }
+
+        .holidays-sheet h1 {
+            text-align: center;
+            color: #7ea85b;
+            font-size: 26pt;
+            margin: 0 0 2.5mm 0;
+            font-weight: bold;
+            line-height: 1.1;
+        }
+
+        .hs-month-block {
+            width: 100%;
+            margin-bottom: 1.2mm;
+        }
+
+        .hs-month-name {
+            text-align: center;
+            font-weight: bold;
+            font-size: 13pt;
+            margin-bottom: 0.6mm;
+            line-height: 1.15;
+        }
+
+        .hs-holiday-box {
+            padding: 4px 14px;
+            font-size: 10.5pt;
+            line-height: 1.22;
+            font-weight: bold;
+            color: #222222;
+            border-radius: 3px;
+        }
+
+        .hs-red-bold-italic {
+            color: #ff0000;
+            font-style: italic;
+            font-weight: 900;
+        }
+
+        .hs-m1 .hs-month-name { color: #3232FF; } .hs-m1 .hs-holiday-box { background-color: #b2b2ff; }
+        .hs-m2 .hs-month-name { color: #707070; } .hs-m2 .hs-holiday-box { background-color: #d1d1d6; }
+        .hs-m3 .hs-month-name { color: #00BFFF; } .hs-m3 .hs-holiday-box { background-color: #9bdfff; }
+        .hs-m4 .hs-month-name { color: #FF7F8C; } .hs-m4 .hs-holiday-box { background-color: #c9e2b3; }
+        .hs-m5 .hs-month-name { color: #2DEDB6; } .hs-m5 .hs-holiday-box { background-color: #96e05d; }
+        .hs-m6 .hs-month-name { color: #32CD32; } .hs-m6 .hs-holiday-box { background-color: #72b332; }
+
+        .hs-m7 .hs-month-name { color: #008000; } .hs-m7 .hs-holiday-box { background-color: #00cc44; }
+        .hs-m8 .hs-month-name { color: #7FA87F; } .hs-m8 .hs-holiday-box { background-color: #5d7a44; color: #ffffff; }
+        .hs-m9 .hs-month-name { color: #808000; } .hs-m9 .hs-holiday-box { background-color: #ccff00; }
+        .hs-m10 .hs-month-name { color: #DBB600; } .hs-m10 .hs-holiday-box { background-color: #ffd966; }
+        .hs-m11 .hs-month-name { color: #895353; } .hs-m11 .hs-holiday-box { background-color: #cc8400; }
+        .hs-m12 .hs-month-name { color: #6e6e6e; } .hs-m12 .hs-holiday-box { background-color: #aeaaaa; }
+
+        /* Модальне вікно прогресу формування PDF */
+        .pdf-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.7);
+            z-index: 1000000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .pdf-backdrop.active { display: flex; }
+        .pdf-card {
+            width: 100%;
+            max-width: 380px;
+            background: #fff;
+            color: #0f172a;
+            border-radius: 10px;
+            padding: 18px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+        .pdf-track {
+            width: 100%;
+            height: 10px;
+            background: #e2e8f0;
+            border-radius: 999px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        .pdf-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #10b981, #2563eb);
+            transition: width 0.2s ease;
+        }
+
+        @media (max-width: 780px) {
+            .events-form { grid-template-columns: 1fr 1fr; }
+            .events-form input[name="title"] { grid-column: 1 / -1; }
+        }
+
+        @media (max-width: 520px) {
+            .events-form { grid-template-columns: 1fr; }
+        }
+
+        /* Правила друку: прибираємо панелі та масштабування, лишаємо чисті аркуші A4 */
+        @media print {
+            @page { size: A4 landscape; margin: 0; }
+            html, body {
+                width: 297mm;
+                background: #fff !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .cal-toolbar, .events-bar, .a4-nav, .pdf-backdrop { display: none !important; }
+            .widget-shell, .calendar-stage, .scale-wrapper {
+                display: block !important;
+                border: none !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                width: auto !important;
+                height: auto !important;
+                overflow: visible !important;
+                background: #fff !important;
+                position: static !important;
+            }
+            .scale-inner {
+                transform: none !important;
+                width: auto !important;
+                height: auto !important;
+            }
+            .page { margin: 0 !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="widget-shell" id="widget-shell">
+        <!-- Панель керування роком, символами, переглядом А4 та експортом -->
+        <div class="cal-toolbar">
+            <div class="cal-group">
+                <label class="pill" for="year-select">
+                    <span>Рік:</span>
+                    <select id="year-select"></select>
+                </label>
+                <label class="pill"><input type="checkbox" id="chk-cross" checked><span>cross</span></label>
+                <label class="pill"><input type="checkbox" id="chk-trident" checked><span>trident</span></label>
+                <label class="pill"><input type="checkbox" id="chk-moon" checked><span>Фази місяця (5)</span></label>
+                <label class="pill"><input type="checkbox" id="chk-holidays-2p" checked><span>Список свят (2 стор.)</span></label>
+            </div>
+
+            <div class="cal-group">
+                <button type="button" class="btn btn-preview" id="btn-fullscreen-a4">Перегляд А4 (весь екран)</button>
+
+                <div class="dropdown" id="download-dropdown">
+                    <button type="button" class="btn btn-dl-main" id="btn-dl-default" data-format="pdf">Скачати (PDF)</button>
+                    <button type="button" class="btn btn-dl-toggle" id="btn-dl-toggle" aria-label="Формати">▾</button>
+                    <div class="dropdown-menu">
+                        <button type="button" class="dropdown-item" data-format="pdf"><span>PDF (A4 альбом)</span><span class="badge">За замовч.</span></button>
+                        <button type="button" class="dropdown-item" data-format="html"><span>HTML для друку</span><span class="badge">.html</span></button>
+                        <button type="button" class="dropdown-item" data-format="json"><span>Події та свята</span><span class="badge">.json</span></button>
+                    </div>
+                </div>
+
+                <button type="button" class="btn btn-print" id="btn-print">Друк</button>
+            </div>
+        </div>
+
+        <!-- Форма додавання власних дат та швидкі шаблони -->
+        <div class="events-bar">
+            <div class="preset-row" aria-label="Швидкі шаблони подій">
+                <button type="button" class="preset-btn" data-prefix="🎂 День народження — " data-color="#f9a8d4" data-repeat="1">🎂 День народження</button>
+                <button type="button" class="preset-btn" data-prefix="🌱 Дача / Город: " data-color="#86efac" data-repeat="0">🌱 Дача / Город</button>
+                <button type="button" class="preset-btn" data-prefix="🩺 Лікар / Справи: " data-color="#7dd3fc" data-repeat="0">🩺 Лікар / Справи</button>
+                <button type="button" class="preset-btn" data-prefix="📌 Важлива дата: " data-color="#fde047" data-repeat="0">📌 Важлива дата</button>
+            </div>
+
+            <form class="events-form" id="custom-event-form">
+                <input type="date" id="custom-event-date" required>
+                <input type="text" id="custom-event-title" name="title" maxlength="90" placeholder="Власна подія або день народження..." required>
+                <select id="custom-event-color">
+                    <option value="#f9a8d4">Рожевий</option>
+                    <option value="#86efac">Салатовий</option>
+                    <option value="#7dd3fc">Блакитний</option>
+                    <option value="#fde047">Жовтий</option>
+                    <option value="#fdba74">Помаранчевий</option>
+                    <option value="#d8b4fe">Бузковий</option>
+                </select>
+                <label class="repeat-lbl"><input type="checkbox" id="custom-event-repeat" checked><span>Щороку</span></label>
+                <button type="submit" class="btn btn-add">+ Додати</button>
+            </form>
+
+            <div class="events-chips" id="custom-events-chips"></div>
+        </div>
+
+        <!-- Сцена рендеру місяців + 2 сторінок списку свят -->
+        <div class="calendar-stage" id="calendar-stage">
+            <div class="a4-nav" id="a4-nav">
+                <button type="button" id="btn-prev-month">← Попередній</button>
+                <span id="a4-page-indicator">Січень</span>
+                <button type="button" id="btn-next-month">Наступний →</button>
+                <button type="button" id="btn-exit-fullscreen" style="background:#dc2626;">✕ Закрити перегляд А4</button>
+            </div>
+            <div id="calendar-render"></div>
+        </div>
+    </div>
+
+    <!-- Прогрес-бар під час генерації PDF -->
+    <div class="pdf-backdrop" id="pdf-modal">
+        <div class="pdf-card">
+            <div style="font-weight:800; font-size:15px;">Формування PDF (A4 альбомний)...</div>
+            <div id="pdf-sub" style="font-size:12.5px; color:#475569; margin-top:4px;">Підготовка сторінок...</div>
+            <div class="pdf-track"><div class="pdf-fill" id="pdf-fill"></div></div>
+            <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700;">
+                <span id="pdf-step">0 / 14</span>
+                <span id="pdf-pct">0%</span>
+            </div>
+        </div>
+    </div>
+
+<script>
+    /* =========================================================================
+       КОНСТАНТИ ТА ДАНІ МІСЯЦІВ
+       ========================================================================= */
+    const PAGE_W_PX = 1122.5; // Ширина аркуша A4 landscape (~297mm при 96 DPI)
+    const PAGE_H_PX = 791.8;  // Висота аркуша A4 landscape (~209.5mm при 96 DPI)
+
+    const monthsData = [
+        { n: "Січень", c: "#3232FF", e: "❄️" },
+        { n: "Лютий", c: "#707070", e: "🌬️" },
+        { n: "Березень", c: "#00BFFF", e: "💧" },
+        { n: "Квітень", c: "#FF7F8C", e: "🌸" },
+        { n: "Травень", c: "#2DEDB6", e: "🌿" },
+        { n: "Червень", c: "#32CD32", e: "🍀" },
+        { n: "Липень", c: "#008000", e: "🌳" },
+        { n: "Серпень", c: "#7FA87F", e: "🌻" },
+        { n: "Вересень", c: "#808000", e: "🍎" },
+        { n: "Жовтень", c: "#DBB600", e: "🍁" },
+        { n: "Листопад", c: "#895353", e: "🍂" },
+        { n: "Грудень", c: "#856C99", e: "✨" }
+    ];
+
+    const monthGenitive = [
+        "січня", "лютого", "березня", "квітня", "травня", "червня",
+        "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"
+    ];
+
+    /* =========================================================================
+       ВЛАСНІ ПОДІЇ КОРИСТУВАЧА (localStorage)
+       ========================================================================= */
+    const CUSTOM_EVENTS_KEY = "calendar_custom_events_v1";
+    let customEvents = [];
+
+    try {
+        const raw = localStorage.getItem(CUSTOM_EVENTS_KEY);
+        customEvents = raw ? JSON.parse(raw) : [];
+    } catch (e) {
+        customEvents = [];
+    }
+
+    function saveCustomEvents() {
+        try { localStorage.setItem(CUSTOM_EVENTS_KEY, JSON.stringify(customEvents)); } catch (e) {}
+    }
+
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
+    function getEventsForMonth(year, monthIndex) {
+        const out = [];
+        customEvents.forEach((ev) => {
+            if (!ev.date) return;
+            const p = ev.date.split("-");
+            if (p.length !== 3) return;
+            const y = parseInt(p[0], 10);
+            const m = parseInt(p[1], 10) - 1;
+            const d = parseInt(p[2], 10);
+            if ((ev.repeatYearly || y === year) && m === monthIndex && !isNaN(d)) {
+                out.push({ ...ev, year: y, month: m, day: d });
+            }
+        });
+        out.sort((a, b) => a.day - b.day);
+        return out;
+    }
+
+    function renderChips() {
+        const box = document.getElementById("custom-events-chips");
+        box.innerHTML = "";
+        customEvents.forEach((ev) => {
+            const chip = document.createElement("div");
+            chip.className = "ev-chip";
+            chip.style.borderLeftColor = ev.color || "#7dd3fc";
+            chip.innerHTML = `<strong>${escapeHtml(ev.date)}:</strong> <span>${escapeHtml(ev.title)}</span> <button type="button" data-id="${escapeHtml(ev.id)}">×</button>`;
+            chip.querySelector("button").addEventListener("click", () => {
+                customEvents = customEvents.filter(x => x.id !== ev.id);
+                saveCustomEvents();
+                renderChips();
+                generate();
+            });
+            box.appendChild(chip);
+        });
+    }
+
+    /* =========================================================================
+       РОЗРАХУНОК ПЕРЕХІДНИХ СВЯТ ТА ФАЗ МІСЯЦЯ
+       ========================================================================= */
+    function getOrthodoxEaster(year) {
+        const a = year % 4, b = year % 7, c = year % 19;
+        const d = (19 * c + 15) % 30;
+        const e = (2 * a + 4 * b - d + 34) % 7;
+        const month = Math.floor((d + e + 114) / 31);
+        const day = ((d + e + 114) % 31) + 1;
+        const dt = new Date(year, month - 1, day);
+        dt.setDate(dt.getDate() + 13);
+        return dt;
+    }
+
+    function addDays(dt, n) {
+        const r = new Date(dt.getTime());
+        r.setDate(r.getDate() + n);
+        return r;
+    }
+
+    function formatUa(dt) {
+        return `${dt.getDate()} ${monthGenitive[dt.getMonth()]}`;
+    }
+
+    function getYearHolidaysData(year) {
+        const easter = getOrthodoxEaster(year);
+        const lentStart = addDays(easter, -48), lentEnd = addDays(easter, -1);
+        const palmSunday = addDays(easter, -7), maundyThu = addDays(easter, -3);
+        const goodFriday = addDays(easter, -2), ascension = addDays(easter, 39), trinity = addDays(easter, 49);
+
+        const religious = { 0: [1, 6], 1: [2], 2: [25], 3: [], 4: [], 5: [24, 29], 6: [], 7: [6, 15], 8: [8, 14], 9: [], 10: [21], 11: [25] };
+        const state = { 2: [8], 4: [8], 6: [15], 7: [24], 9: [1] };
+        const religion = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [20], 7: [1], 8: [11], 9: [], 10: [8], 11: [26, 31] };
+
+        religious[palmSunday.getMonth()].push(palmSunday.getDate());
+        religious[easter.getMonth()].push(easter.getDate());
+        religious[ascension.getMonth()].push(ascension.getDate());
+        religious[trinity.getMonth()].push(trinity.getDate());
+        religious[lentStart.getMonth()].push(lentStart.getDate());
+        religious[maundyThu.getMonth()].push(maundyThu.getDate());
+        religious[goodFriday.getMonth()].push(goodFriday.getDate());
+
+        const lists = {
+            0: [{ d: 1, text: "• 1 січня - Обрізання Господнє + Святого Василя Великого" }, { d: 6, text: "• 6 січня - Богоявлення, Водохреще (Йордан)" }],
+            1: [{ d: 2, text: "• 2 лютого - Стрітення Господнє" }],
+            2: [{ d: 8, text: "• 8 березня - Міжнародний жіночий день" }, { d: 25, text: "• 25 березня - Благовіщення Діви Марії" }],
+            3: [],
+            4: [{ d: 8, text: "• 8 травня - День пам’яті та перемоги" }],
+            5: [{ d: 24, text: "• 24 червня - Різдво Іоанна Хрестителя (Івана Купала)" }, { d: 29, text: "• 29 червня - Апостолів Петра та Павла" }],
+            6: [{ d: 15, text: "• 15 липня - День Української Державності + День святого князя Володимира Великого, День хрещення Київської Русі" }, { d: 20, text: "• 20 липня - Пророка Іллі" }],
+            7: [{ d: 1, text: "• 1 серпня - Маковія (Медовий Спас)" }, { d: 6, text: "• 6 серпня - Преображення Господнє (Яблучний Спас)" }, { d: 15, text: "• 15 серпня - Успіння Пресвятої Богородиці" }, { d: 24, text: "• 24 серпня - День Незалежності України" }],
+            8: [{ d: 8, text: "• 8 вересня - Різдво Пресвятої Богородиці" }, { d: 11, text: "• 11 вересня - Усікновення глави Іоанна Предтечі" }, { d: 14, text: "• 14 вересня - Воздвиження Хреста Господнього" }],
+            9: [{ d: 1, text: "• 1 жовтня - Покров Пресвятої Богородиці - День захисників і захисниць України" }],
+            10: [{ d: 8, text: "• 8 листопада - Собор Архістратига Михайла" }, { d: 21, text: "• 21 листопада - Введення в храм Пресвятої Богородиці + Андрія Первозванного" }],
+            11: [{ d: 6, text: "• 6 грудня - День Святого Миколая" }, { d: 25, text: "• 25 грудня - <b style='color:#BB0102;'>РІЗДВО ХРИСТОВЕ</b>" }, { d: 26, text: "• 26 грудня - Собор Пресвятої Богородиці" }, { d: 31, text: "• 31 грудня - День святої Меланії, Щедрий вечір" }]
+        };
+
+        lists[lentStart.getMonth()].push({ d: lentStart.getDate(), text: `• з ${formatUa(lentStart)} по ${formatUa(lentEnd)} - Великий піст` });
+        lists[palmSunday.getMonth()].push({ d: palmSunday.getDate(), text: `• ${formatUa(palmSunday)} - Вербна неділя (Вхід Господній в Єрусалим)` });
+        lists[maundyThu.getMonth()].push({ d: maundyThu.getDate(), text: `• ${formatUa(maundyThu)} - Чистий четвер` });
+        lists[goodFriday.getMonth()].push({ d: goodFriday.getDate(), text: `• ${formatUa(goodFriday)} - Страсна п'ятниця` });
+        lists[easter.getMonth()].push({ d: easter.getDate(), text: `• ${formatUa(easter)} - <b style='color:#BB0102;font-size:15pt;font-family:Georgia;font-style:italic;'>ВЕЛИКДЕНЬ (Пасха)</b>` });
+        lists[ascension.getMonth()].push({ d: ascension.getDate(), text: `• ${formatUa(ascension)} - Вознесіння Господнє` });
+        lists[trinity.getMonth()].push({ d: trinity.getDate(), text: `• ${formatUa(trinity)} - День Святої Трійці` });
+
+        for (let m = 0; m < 12; m++) {
+            getEventsForMonth(year, m).forEach((ev) => {
+                lists[m].push({
+                    d: ev.day,
+                    text: `★ ${ev.day} ${monthGenitive[m]} - <span style="background:${escapeHtml(ev.color)}; color:#0f172a; padding:0 3px; border-radius:2px;">${escapeHtml(ev.title)}</span>`
+                });
+            });
+            lists[m].sort((a, b) => a.d - b.d);
+        }
+
+        const holidayList = {};
+        for (let m = 0; m < 12; m++) holidayList[m] = lists[m].map(x => x.text);
+        return { religious, state, religion, holidayList, easter, lentStart, lentEnd, palmSunday, maundyThu, goodFriday, ascension, trinity };
+    }
+
+    function buildTwoPageHolidaysHtml(year, hData) {
+        const { easter, lentStart, lentEnd, palmSunday, maundyThu, goodFriday, ascension, trinity } = hData;
+        const blocks = {
+            1: `• 1 січня - Обрізання Господнє + Святого Василя Великого.<br>• 6 січня - Богоявлення, Водохреще.`,
+            2: `• 2 лютого - Стрітення Господнє.<br>• з ${formatUa(lentStart)} по ${formatUa(lentEnd)} - Великий піст.`,
+            3: `• 8 березня - Міжнародний жіночий день.<br>• 25 березня - Благовіщення Діви Марії.`,
+            4: `• ${formatUa(palmSunday)} - Вербна неділя.<br>• ${formatUa(maundyThu)} - Чистий четвер.<br>• ${formatUa(goodFriday)} - Страсна п'ятниця.<br>• ${formatUa(easter)} <span class="hs-red-bold-italic">ВЕЛИКДЕНЬ (Пасха)</span>`,
+            5: `• 8 травня - День пам’яті та перемоги.<br>• ${formatUa(ascension)} - Вознесіння Господнє.<br>• ${formatUa(trinity)} - День Святої Трійці.`,
+            6: `• 24 червня - Різдво Іоанна Хрестителя (Івана Купала).<br>• 29 червня - Апостолів Петра та Павла.`,
+            7: `• 15 липня - День Української Державності + День хрещення Русі.<br>• 20 липня - Пророка Іллі.`,
+            8: `• 1 серпня - Маковія (Медовий Спас).<br>• 6 серпня - Преображення Господнє (Яблучний Спас).<br>• 15 серпня - Успіння Пресвятої Богородиці.<br>• 24 серпня - День Незалежності України.`,
+            9: `• 8 вересня - Різдво Пресвятої Богородиці.<br>• 11 вересня - Усікновення глави Іоанна Предтечі.<br>• 14 вересня - Воздвиження Хреста Господнього.`,
+            10: `• 1 жовтня - Покров Пресвятої Богородиці - День захисників України.`,
+            11: `• 8 листопада - Собор Архістратига Михайла.<br>• 21 листопада - Введення в храм Пресвятої Богородиці + Андрія Первозванного.`,
+            12: `• 6 грудня - День Святого Миколая.<br>• 25 грудня <span class="hs-red-bold-italic">РІЗДВО ХРИСТОВЕ</span><br>• 26 грудня - Собор Пресвятої Богородиці.<br>• 31 грудня - День святої Меланії, Щедрий вечір.`
+        };
+
+        function renderSheet(startM, endM, withHeader) {
+            let html = `<div class="holidays-sheet">`;
+            if (withHeader) {
+                html += `<h1>Дати свят (${year})</h1>`;
+            }
+            for (let m = startM; m <= endM; m++) {
+                html += `<div class="hs-month-block hs-m${m}">
+                    <div class="hs-month-name">${monthsData[m - 1].n}</div>
+                    <div class="hs-holiday-box">${blocks[m]}</div>
+                </div>`;
+            }
+            html += `</div>`;
+            return html;
+        }
+
+        return [renderSheet(1, 6, true), renderSheet(7, 12, false)];
+    }
+
+    function getMoonData(y, m, d) {
+        const syn = 29.530588853;
+        const ref = Date.UTC(2026, 0, 18, 19, 52, 0);
+        const cur = Date.UTC(y, m, d, 12, 0, 0);
+        const age = (((cur - ref) / 86400000) % syn + syn) % syn;
+        const phase = Math.floor((age / syn) * 8 + 0.5) % 8;
+        const map = {
+            0: ["1NewMoon.png", false, "🌑"],
+            1: ["2WaxingCrescent.png", false, "🌒"],
+            2: ["3FirstQuarter.png", false, "🌓"],
+            3: ["4WaxingFullMoon.png", false, "🌔"],
+            4: ["5FullMoon.png", false, "🌕"],
+            5: ["4WaxingFullMoon.png", true, "🌖"],
+            6: ["3FirstQuarter.png", true, "🌗"],
+            7: ["2WaxingCrescent.png", true, "🌘"]
+        };
+        return map[phase];
+    }
+
+    function fitText(el) {
+        let fs = 12;
+        el.style.fontSize = fs + "pt";
+        while ((el.scrollHeight > el.offsetHeight || el.scrollWidth > el.offsetWidth) && fs > 4.5) {
+            fs -= 0.1;
+            el.style.fontSize = fs + "pt";
+        }
+    }
+
+    /* =========================================================================
+       МАСШТАБУВАННЯ У ІФРЕЙМІ ТА ЗВ'ЯЗОК З ОБОЛОНКОЮ BLOGGER
+       ========================================================================= */
+    let currentFullscreenPage = 0;
+
+    function notifyParentHeight() {
+        if (window.parent && window.parent !== window) {
+            const h = document.body.classList.contains("fullscreen-a4")
+                ? 420
+                : Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+            window.parent.postMessage({ type: "CALENDAR_WIDGET_HEIGHT", height: h }, "*");
+        }
+    }
+
+    function applyResponsiveScaling() {
+        const isFullscreen = document.body.classList.contains("fullscreen-a4");
+        const stage = document.getElementById("calendar-stage");
+        const wrappers = Array.from(document.querySelectorAll(".scale-wrapper"));
+        const totalPages = wrappers.length || 12;
+        if (currentFullscreenPage >= totalPages) currentFullscreenPage = 0;
+
+        let availW = stage.clientWidth - 20;
+        let availH = isFullscreen ? (stage.clientHeight - 54) : Infinity;
+        if (availW < 180) availW = 180;
+
+        wrappers.forEach((wrap, idx) => {
+            const inner = wrap.querySelector(".scale-inner");
+            if (!inner) return;
+
+            if (isFullscreen) {
+                const visible = idx === currentFullscreenPage;
+                wrap.style.display = visible ? "block" : "none";
+                if (!visible) return;
+
+                const scale = Math.min(availW / PAGE_W_PX, availH / PAGE_H_PX, 1.35);
+                wrap.style.width = `${Math.round(PAGE_W_PX * scale)}px`;
+                wrap.style.height = `${Math.round(PAGE_H_PX * scale)}px`;
+                inner.style.width = `${PAGE_W_PX}px`;
+                inner.style.height = `${PAGE_H_PX}px`;
+                inner.style.transform = `scale(${scale})`;
+            } else {
+                wrap.style.display = "block";
+                const scale = Math.min(availW / PAGE_W_PX, 1);
+                wrap.style.width = `${Math.round(PAGE_W_PX * scale)}px`;
+                wrap.style.height = `${Math.round(PAGE_H_PX * scale)}px`;
+                inner.style.width = `${PAGE_W_PX}px`;
+                inner.style.height = `${PAGE_H_PX}px`;
+                inner.style.transform = `scale(${scale})`;
+            }
+        });
+
+        const year = document.getElementById("year-select").value;
+        const pageLabel = currentFullscreenPage < 12
+            ? `${monthsData[currentFullscreenPage]?.n || ""} ${year}`
+            : `Дати свят — стор. ${currentFullscreenPage - 11} з 2 (${year})`;
+        document.getElementById("a4-page-indicator").textContent =
+            `${pageLabel} (${currentFullscreenPage + 1}/${totalPages})`;
+
+        notifyParentHeight();
+    }
+
+    function generate() {
+        const year = parseInt(document.getElementById("year-select").value, 10) || 2027;
+        const showCross = document.getElementById("chk-cross").checked;
+        const showTrident = document.getElementById("chk-trident").checked;
+        const showMoon = document.getElementById("chk-moon").checked;
+        const showHolidays2p = document.getElementById("chk-holidays-2p").checked;
+
+        const hData = getYearHolidaysData(year);
+        const { religious, state, religion, holidayList, easter } = hData;
+        const render = document.getElementById("calendar-render");
+        render.innerHTML = "";
+        render.style.display = "flex";
+        render.style.flexDirection = "column";
+        render.style.alignItems = "center";
+        render.style.gap = "14px";
+
+        for (let m = 0; m < 12; m++) {
+            const wrapper = document.createElement("div");
+            wrapper.className = "scale-wrapper";
+
+            const inner = document.createElement("div");
+            inner.className = "scale-inner";
+
+            const page = document.createElement("div");
+            page.className = "page";
+
+            const customByDay = {};
+            getEventsForMonth(year, m).forEach((ev) => {
+                if (!customByDay[ev.day]) customByDay[ev.day] = [];
+                customByDay[ev.day].push(ev);
+            });
+
+            let grid = `<div class="month-header">
+                <span class="month-emoji">${monthsData[m].e}</span>
+                <span class="month-title" style="color:${monthsData[m].c}">${monthsData[m].n} ${year}</span>
+                <span class="month-emoji mirror">${monthsData[m].e}</span>
+            </div><div class="calendar-grid">`;
+
+            ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"].forEach((d, i) => {
+                grid += `<div class="weekday-name col-${i}">${d}</div>`;
+            });
+
+            const first = new Date(year, m, 1);
+            const offset = (first.getDay() === 0) ? 6 : first.getDay() - 1;
+            const days = new Date(year, m + 1, 0).getDate();
+            const total = offset + days;
+            const rows = Math.ceil(total / 7);
+
+            for (let i = 0; i < offset; i++) {
+                grid += `<div class="cell col-${i}"><div class="date-num outline">${new Date(year, m, 0).getDate() - offset + i + 1}</div></div>`;
+            }
+
+            for (let d = 1; d <= days; d++) {
+                const col = (offset + d - 1) % 7;
+                const isRel = religious[m]?.includes(d);
+                const isStat = state[m]?.includes(d);
+                const isReln = religion[m]?.includes(d);
+                const isEasterDay = (m === easter.getMonth() && d === easter.getDate());
+                const easterClass = isEasterDay ? " easter-font" : "";
+
+                const dayCustom = customByDay[d] || [];
+                let cls = `cell col-${col}`;
+                let customStyle = "";
+                let customBadge = "";
+
+                if (dayCustom.length > 0) {
+                    cls += " has-custom-event";
+                    customStyle = ` style="background-color:${escapeHtml(dayCustom[0].color || "#7dd3fc")};"`;
+                    const txt = dayCustom.map(x => x.title).join(", ");
+                    customBadge = `<div class="custom-dot">${escapeHtml(txt)}</div>`;
+                }
+
+                let icon = "";
+                if (isReln) { cls += " main-l"; if (showCross) icon = `<span class="icon rel-icon cross"></span>`; }
+                if (isRel) { cls += " is-holiday main-h"; if (showCross) icon = `<span class="icon rel-icon cross"></span>`; }
+                else if (isStat) { cls += " is-holiday main-c"; if (showTrident) icon = `<span class="icon state-icon trident"></span>`; }
+
+                let moonHtml = "";
+                if (showMoon) {
+                    const [moonFile, isMirror, fb] = getMoonData(year, m, d);
+                    const mStyle = isMirror ? "transform:scaleX(-1);" : "";
+                    moonHtml = `<span class="moon-unit" data-moon-fallback="${fb}" style="background-image:url('${moonFile}');${mStyle}"></span>`;
+                }
+
+                grid += `<div class="${cls}"${customStyle}>${icon}${moonHtml}<div class="date-num${easterClass}">${d}</div>${customBadge}</div>`;
+            }
+
+            if (rows <= 5) {
+                for (let j = 1; j <= (35 - total); j++) {
+                    grid += `<div class="cell col-${(total + j - 1) % 7}"><div class="date-num outline">${j}</div></div>`;
+                }
+            }
+
+            if (rows > 5) {
+                const span = 7 - (total % 7);
+                if (span > 0) {
+                    grid += `<div class="holiday-container" style="grid-column:span ${span};">`;
+                    holidayList[m]?.forEach(h => grid += `<div>${h}</div>`);
+                    grid += `</div>`;
+                }
+            }
+            grid += `</div>`;
+
+            if (rows <= 5) {
+                grid += `<div class="holiday-container full-width">`;
+                holidayList[m]?.forEach(h => grid += `<div>${h}</div>`);
+                grid += `</div>`;
+            }
+
+            page.innerHTML = grid;
+            inner.appendChild(page);
+            wrapper.appendChild(inner);
+            render.appendChild(wrapper);
+
+            const b = page.querySelector(".holiday-container");
+            if (b) fitText(b);
+        }
+
+        // Додаємо 2-сторінковий лист "Дати свят" (стор. 13 та 14)
+        if (showHolidays2p) {
+            const extraSheets = buildTwoPageHolidaysHtml(year, hData);
+            extraSheets.forEach((sheetHtml) => {
+                const wrapper = document.createElement("div");
+                wrapper.className = "scale-wrapper";
+
+                const inner = document.createElement("div");
+                inner.className = "scale-inner";
+
+                const page = document.createElement("div");
+                page.className = "page";
+                page.innerHTML = sheetHtml;
+
+                inner.appendChild(page);
+                wrapper.appendChild(inner);
+                render.appendChild(wrapper);
+            });
+        }
+
+        applyResponsiveScaling();
+    }
+
+    /* =========================================================================
+       ПЕРЕВІРКА ЗОБРАЖЕНЬ ІКОНОК ТА ФАЗ МІСЯЦЯ
+       ========================================================================= */
+    function checkImg(src) {
+        return new Promise((res) => {
+            const img = new Image();
+            img.onload = () => res(img.naturalWidth > 0);
+            img.onerror = () => res(false);
+            img.src = `${src}?_t=${Date.now()}`;
+        });
+    }
+
+    async function verifyAssets() {
+        const [cOk, tOk, m1, m2, m3, m4, m5] = await Promise.all([
+            checkImg("cross.png"),
+            checkImg("trident.png"),
+            checkImg("1NewMoon.png"),
+            checkImg("2WaxingCrescent.png"),
+            checkImg("3FirstQuarter.png"),
+            checkImg("4WaxingFullMoon.png"),
+            checkImg("5FullMoon.png")
+        ]);
+        document.body.classList.toggle("missing-cross", !cOk);
+        document.body.classList.toggle("missing-trident", !tOk);
+        document.body.classList.toggle("missing-moon", !(m1 && m2 && m3 && m4 && m5));
+    }
+
+    /* =========================================================================
+       ЕКСПОРТ У PDF, HTML ТА JSON
+       ========================================================================= */
+    function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function downloadPdf(year) {
+        if (!window.html2canvas || !window.jspdf || !window.jspdf.jsPDF) {
+            window.print();
+            return;
+        }
+        const modal = document.getElementById("pdf-modal");
+        const fill = document.getElementById("pdf-fill");
+        const sub = document.getElementById("pdf-sub");
+        const step = document.getElementById("pdf-step");
+        const pct = document.getElementById("pdf-pct");
+
+        modal.classList.add("active");
+        try {
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+            const pages = Array.from(document.querySelectorAll("#calendar-render .page"));
+
+            for (let i = 0; i < pages.length; i++) {
+                const p = Math.round((i / pages.length) * 100);
+                fill.style.width = `${p}%`;
+                pct.textContent = `${p}%`;
+                step.textContent = `${i} / ${pages.length}`;
+                sub.textContent = i < 12 ? `Місяць: ${monthsData[i]?.n || i + 1}` : `Список свят — стор. ${i - 11}`;
+
+                const canvas = await window.html2canvas(pages[i], { scale: 2, useCORS: true, backgroundColor: "#ffffff" });
+                if (i > 0) pdf.addPage("a4", "landscape");
+                pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 297, 210);
+
+                const donePct = Math.round(((i + 1) / pages.length) * 100);
+                fill.style.width = `${donePct}%`;
+                pct.textContent = `${donePct}%`;
+                step.textContent = `${i + 1} / ${pages.length}`;
+            }
+            pdf.save(`calendar-${year}-A4-landscape.pdf`);
+        } finally {
+            setTimeout(() => modal.classList.remove("active"), 250);
+        }
+    }
+
+    function downloadHtml(year) {
+        const pagesHtml = Array.from(document.querySelectorAll("#calendar-render .page")).map(p => p.outerHTML).join("\n");
+        const docHtml = `<!DOCTYPE html><html lang="uk"><head><meta charset="UTF-8"><title>Календар ${year}</title><style>@page{size:A4 landscape;margin:0;}*{box-sizing:border-box;}body{margin:0;padding:0;font-family:'Arial Black',Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;}.page{width:297mm;height:209.5mm;margin:0 auto;background:#fff;display:flex;flex-direction:column;align-items:center;page-break-after:always;break-after:page;position:relative;overflow:hidden;}.page:last-child{page-break-after:auto;break-after:auto;}.month-header{width:280mm;height:14mm;margin-top:5mm;margin-bottom:3mm;display:flex;align-items:center;justify-content:center;gap:20px;}.month-title{font-size:27pt;font-weight:bold;text-transform:uppercase;display:flex;align-items:center;gap:25px;line-height:1;}.month-emoji{font-size:30pt;opacity:.85;line-height:1;}.mirror{transform:scaleX(-1);display:inline-block;}.calendar-grid{display:grid;grid-template-columns:repeat(7,40mm);border-left:.5mm solid #000;border-top:.5mm solid #000;}.weekday-name,.cell{width:40mm;border-right:.5mm solid #000;border-bottom:.5mm solid #000;display:flex;align-items:center;justify-content:center;}.weekday-name{height:10mm;font-weight:bold;font-size:14pt;}.cell{height:28mm;position:relative;}.col-5 .date-num,.col-6 .date-num{color:#c00000;}.date-num{font-size:52pt;font-weight:bold;line-height:1;z-index:1;}.date-num.outline{color:transparent;-webkit-text-stroke:1pt black;}.is-holiday .date-num{text-decoration:underline;color:#BB0102!important;}.main-h,.main-c{background-color:#DA9697!important;}.main-l .date-num{text-decoration:underline;}.cell.has-custom-event .date-num{text-decoration:underline;text-decoration-thickness:3px;}.custom-dot{position:absolute;bottom:1.5mm;left:1.5mm;right:1.5mm;max-height:4.5mm;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:system-ui,sans-serif;font-size:7.5pt;font-weight:800;color:#0f172a;background:rgba(255,255,255,.82);border:.3mm solid rgba(0,0,0,.45);border-radius:1mm;padding:.3mm 1mm;line-height:1.15;z-index:2;}.icon{position:absolute;top:1mm;left:1.5mm;font-size:14pt;line-height:1;z-index:2;}.moon-unit{position:absolute;top:1.5mm;right:1.5mm;width:6mm;height:6mm;background-size:contain;background-repeat:no-repeat;background-position:center;z-index:2;}.col-0{background-color:#a8d08d;}.col-1{background-color:#9bc2e6;}.col-2{background-color:#E2B478;}.col-3{background-color:#c5a3df;}.col-4{background-color:#ffe699;}.col-5{background-color:#f4b084;}.col-6{background-color:#E6B8B8;}.holiday-container{height:28mm;background-color:#fffaf0;display:flex;flex-direction:column;justify-content:flex-start;padding:1.2mm 2.5mm;color:#604E7A;overflow:hidden;font-weight:bold;line-height:1.15;white-space:nowrap;gap:1.2mm;}.calendar-grid .holiday-container{border-right:.5mm solid #000;border-bottom:.5mm solid #000;}.full-width{width:280mm;border-left:.5mm solid #000;border-right:.5mm solid #000;border-bottom:.5mm solid #000;}.easter-font{font-family:'Bernard MT Condensed','Arial Black',sans-serif!important;font-size:50pt;font-weight:normal;line-height:1;-webkit-text-stroke:1pt gold;}.state-icon.trident{display:inline-block;width:2em;height:2em;background:url("trident.png") no-repeat center/contain;vertical-align:middle;}.rel-icon.cross{display:inline-block;width:1.6em;height:1.6em;background:url("cross.png") no-repeat center/contain;vertical-align:middle;}.holidays-sheet{width:100%;height:100%;padding:6mm 14mm;display:flex;flex-direction:column;justify-content:space-between;font-family:'Arial',sans-serif;background:#fff;}.holidays-sheet h1{text-align:center;color:#7ea85b;font-size:26pt;margin:0 0 2.5mm 0;font-weight:bold;line-height:1.1;}.hs-month-block{width:100%;margin-bottom:1.2mm;}.hs-month-name{text-align:center;font-weight:bold;font-size:13pt;margin-bottom:.6mm;line-height:1.15;}.hs-holiday-box{padding:4px 14px;font-size:10.5pt;line-height:1.22;font-weight:bold;color:#222;border-radius:3px;}.hs-red-bold-italic{color:#ff0000;font-style:italic;font-weight:900;}.hs-m1 .hs-month-name{color:#3232FF;}.hs-m1 .hs-holiday-box{background-color:#b2b2ff;}.hs-m2 .hs-month-name{color:#707070;}.hs-m2 .hs-holiday-box{background-color:#d1d1d6;}.hs-m3 .hs-month-name{color:#00BFFF;}.hs-m3 .hs-holiday-box{background-color:#9bdfff;}.hs-m4 .hs-month-name{color:#FF7F8C;}.hs-m4 .hs-holiday-box{background-color:#c9e2b3;}.hs-m5 .hs-month-name{color:#2DEDB6;}.hs-m5 .hs-holiday-box{background-color:#96e05d;}.hs-m6 .hs-month-name{color:#32CD32;}.hs-m6 .hs-holiday-box{background-color:#72b332;}.hs-m7 .hs-month-name{color:#008000;}.hs-m7 .hs-holiday-box{background-color:#00cc44;}.hs-m8 .hs-month-name{color:#7FA87F;}.hs-m8 .hs-holiday-box{background-color:#5d7a44;color:#fff;}.hs-m9 .hs-month-name{color:#808000;}.hs-m9 .hs-holiday-box{background-color:#ccff00;}.hs-m10 .hs-month-name{color:#DBB600;}.hs-m10 .hs-holiday-box{background-color:#ffd966;}.hs-m11 .hs-month-name{color:#895353;}.hs-m11 .hs-holiday-box{background-color:#cc8400;}.hs-m12 .hs-month-name{color:#6e6e6e;}.hs-m12 .hs-holiday-box{background-color:#aeaaaa;}</style></head><body>${pagesHtml}</body></html>`;
+        triggerDownload(new Blob([docHtml], { type: "text/html;charset=utf-8" }), `calendar-${year}-A4-landscape.html`);
+    }
+
+    function downloadJson(year) {
+        const d = getYearHolidaysData(year);
+        triggerDownload(new Blob([JSON.stringify({ year, easter: d.easter.toISOString().slice(0, 10), customEvents, holidaysByMonth: d.holidayList }, null, 2)], { type: "application/json;charset=utf-8" }), `calendar-${year}-data.json`);
+    }
+
+    function runExport(fmt) {
+        const year = parseInt(document.getElementById("year-select").value, 10) || 2027;
+        document.getElementById("download-dropdown").classList.remove("open");
+        if (fmt === "pdf") downloadPdf(year);
+        else if (fmt === "html") downloadHtml(year);
+        else if (fmt === "json") downloadJson(year);
+    }
+
+    /* =========================================================================
+       ІНІЦІАЛІЗАЦІЯ ТА ОБРОБНИКИ ПОДІЙ
+       ========================================================================= */
+    const yearSelect = document.getElementById("year-select");
+    for (let y = 2026; y <= 2040; y++) {
+        const opt = document.createElement("option");
+        opt.value = y;
+        opt.textContent = y;
+        if (y === 2027) opt.selected = true;
+        yearSelect.appendChild(opt);
+    }
+
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            document.getElementById("custom-event-color").value = btn.dataset.color || "#7dd3fc";
+            document.getElementById("custom-event-repeat").checked = btn.dataset.repeat === "1";
+            const titleEl = document.getElementById("custom-event-title");
+            titleEl.value = btn.dataset.prefix || "";
+            titleEl.focus();
+        });
+    });
+
+    document.getElementById("custom-event-date").value = "2027-09-10";
+    document.getElementById("custom-event-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const dt = document.getElementById("custom-event-date").value;
+        const ti = document.getElementById("custom-event-title").value.trim();
+        const co = document.getElementById("custom-event-color").value;
+        const re = document.getElementById("custom-event-repeat").checked;
+        if (!dt || !ti) return;
+        customEvents.push({ id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, date: dt, title: ti, color: co, repeatYearly: re });
+        saveCustomEvents();
+        renderChips();
+        document.getElementById("custom-event-title").value = "";
+        generate();
+    });
+
+    yearSelect.addEventListener("change", generate);
+    document.getElementById("chk-cross").addEventListener("change", generate);
+    document.getElementById("chk-trident").addEventListener("change", generate);
+    document.getElementById("chk-moon").addEventListener("change", generate);
+    document.getElementById("chk-holidays-2p").addEventListener("change", generate);
+
+    const btnFs = document.getElementById("btn-fullscreen-a4");
+    function setFullscreenMode(active) {
+        document.body.classList.toggle("fullscreen-a4", active);
+        btnFs.textContent = active ? "Вийти з А4" : "Перегляд А4 (весь екран)";
+        if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: "CALENDAR_FULLSCREEN", active }, "*");
+        }
+        applyResponsiveScaling();
+    }
+
+    btnFs.addEventListener("click", () => setFullscreenMode(!document.body.classList.contains("fullscreen-a4")));
+    document.getElementById("btn-exit-fullscreen").addEventListener("click", () => setFullscreenMode(false));
+
+    document.getElementById("btn-prev-month").addEventListener("click", () => {
+        const total = document.querySelectorAll(".scale-wrapper").length || 12;
+        currentFullscreenPage = (currentFullscreenPage + total - 1) % total;
+        applyResponsiveScaling();
+    });
+    document.getElementById("btn-next-month").addEventListener("click", () => {
+        const total = document.querySelectorAll(".scale-wrapper").length || 12;
+        currentFullscreenPage = (currentFullscreenPage + 1) % total;
+        applyResponsiveScaling();
+    });
+
+    const dd = document.getElementById("download-dropdown");
+    document.getElementById("btn-dl-default").addEventListener("click", () => runExport(document.getElementById("btn-dl-default").dataset.format || "pdf"));
+    document.getElementById("btn-dl-toggle").addEventListener("click", (e) => { e.stopPropagation(); dd.classList.toggle("open"); });
+    document.querySelectorAll(".dropdown-menu .dropdown-item").forEach((item) => {
+        item.addEventListener("click", () => {
+            const fmt = item.dataset.format;
+            const mainBtn = document.getElementById("btn-dl-default");
+            mainBtn.dataset.format = fmt;
+            mainBtn.textContent = `Скачати (${fmt.toUpperCase()})`;
+            runExport(fmt);
+        });
+    });
+    document.addEventListener("click", () => dd.classList.remove("open"));
+    document.getElementById("btn-print").addEventListener("click", () => window.print());
+
+    window.addEventListener("resize", applyResponsiveScaling);
+    renderChips();
+    generate();
+    verifyAssets();
+</script>
+</body>
+</html>
