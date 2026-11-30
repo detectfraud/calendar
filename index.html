@@ -497,36 +497,22 @@
             z-index: 3;
         }
 
-        /* ФАЗИ МІСЯЦЯ ПРЯМО ЧЕРЕЗ <img> БЕЗ ЗАЛЕЖНОСТІ ВІД missing-moon */
         .moon-unit {
             position: absolute;
             top: 1.5mm;
             right: 1.5mm;
             width: 6mm;
             height: 6mm;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
             z-index: 3;
-            pointer-events: none;
-        }
-
-        .moon-unit img {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            display: block;
-        }
-
-        .moon-fallback {
-            font-size: 5mm;
-            line-height: 1;
-            display: block;
         }
 
         /* ШЛЯХ ЧЕРЕЗ ПАПКУ img/ + РЕЗЕРВНІ СИМВОЛИ */
         body.missing-cross .rel-icon.cross::before { content: "✝"; font-size: 13pt; color: #7f1d1d; font-weight: 900; }
         body.missing-trident .state-icon.trident::before { content: "🔱"; font-size: 12pt; }
+        body.missing-moon .moon-unit[data-moon-fallback]::before { content: attr(data-moon-fallback); font-size: 5mm; line-height: 6mm; display: block; text-align: center; }
 
         .col-0 { background-color: #a8d08d; }
         .col-1 { background-color: #9bc2e6; }
@@ -575,7 +561,7 @@
             display: inline-block;
             width: 2em;
             height: 2em;
-            background: url("https://detectfraud.github.io/calendar/img/trident.png") no-repeat center / contain;
+            background: url("img/trident.png") no-repeat center / contain;
             vertical-align: middle;
         }
 
@@ -583,7 +569,7 @@
             display: inline-block;
             width: 1.6em;
             height: 1.6em;
-            background: url("https://detectfraud.github.io/calendar/img/cross.png") no-repeat center / contain;
+            background: url("img/cross.png") no-repeat center / contain;
             vertical-align: middle;
         }
 
@@ -741,8 +727,9 @@
                         <button type="button" class="btn btn-dl-main" id="btn-dl-default" data-format="pdf">Скачати (PDF)</button>
                         <button type="button" class="btn btn-dl-toggle" id="btn-dl-toggle" aria-label="Формати">▾</button>
                         <div class="dropdown-menu">
-                            <button type="button" class="dropdown-item" data-format="pdf">PDF</button>
-                            <button type="button" class="dropdown-item" data-format="html">HTML</button>
+                            <button type="button" class="dropdown-item" data-format="pdf"><span>PDF (A4 альбом)</span><span class="badge">.pdf</span></button>
+                            <button type="button" class="dropdown-item" data-format="html"><span>HTML для друку</span><span class="badge">.html</span></button>
+                            <button type="button" class="dropdown-item" data-format="doc"><span>Документ Word</span><span class="badge">.doc</span></button>
                         </div>
                     </div>
 
@@ -760,7 +747,7 @@
                     <ul>
                         <li><strong>Рік і символи:</strong> оберіть рік (2026–2040), увімкніть чи вимкніть символи, 5 фаз місяця та 2-сторінковий список свят. Картинки беруться з папки <code>img/</code>.</li>
                         <li><strong>Власні події:</strong> оберіть дату та колір — обраний колір застосовується лише до картки/підпису події, а в самій клітинці дати зліва внизу з'являється емодзі події.</li>
-                        <li><strong>Друк та експорт:</strong> доступні формати PDF та HTML, а також прямий друк у альбомній орієнтації A4.</li>
+                        <li><strong>Друк та експорт:</strong> доступні формати PDF, HTML та Word, а також прямий друк у альбомній орієнтації A4.</li>
                     </ul>
                 </div>
             </div>
@@ -1021,32 +1008,24 @@
         return [renderSheet(1, 6, true), renderSheet(7, 12, false)];
     }
 
-   function getMoonData(y, m, d) {
-    const base = "https://detectfraud.github.io/calendar/img/";
-    const syn = 29.530588853;
-    const ref = Date.UTC(2026, 0, 18, 19, 52, 0);
-    const cur = Date.UTC(y, m, d, 12, 0, 0);
-    const age = (((cur - ref) / 86400000) % syn + syn) % syn;
-    const phase = Math.floor((age / syn) * 8 + 0.5) % 8;
-
-    const map = {
-        0: [base + "moon-new.png", false],
-        1: [base + "moon-crescent.png", false],
-        2: [base + "moon-quarter.png", false],
-        3: [base + "moon-quarter.png", false],
-        4: [base + "moon-full.png", false],
-        5: [base + "moon-quarter.png", true],
-        6: [base + "moon-quarter.png", true],
-        7: [base + "moon-crescent.png", true]
-    };
-    return map[phase];
-}
-
-function renderMoonHtml(y, m, d) {
-    const [src, mirror] = getMoonData(y, m, d);
-    const style = mirror ? ' style="transform: scaleX(-1);"' : '';
-    return `<div class="moon-unit"><img src="${src}" alt=""${style}></div>`;
-}
+    function getMoonData(y, m, d) {
+        const syn = 29.530588853;
+        const ref = Date.UTC(2026, 0, 18, 19, 52, 0);
+        const cur = Date.UTC(y, m, d, 12, 0, 0);
+        const age = (((cur - ref) / 86400000) % syn + syn) % syn;
+        const phase = Math.floor((age / syn) * 8 + 0.5) % 8;
+        const map = {
+            0: ["img/1NewMoon.png", false, "🌑"],
+            1: ["img/2WaxingCrescent.png", false, "🌒"],
+            2: ["img/3FirstQuarter.png", false, "🌓"],
+            3: ["img/4WaxingFullMoon.png", false, "🌔"],
+            4: ["img/5FullMoon.png", false, "🌕"],
+            5: ["img/4WaxingFullMoon.png", true, "🌖"],
+            6: ["img/3FirstQuarter.png", true, "🌗"],
+            7: ["img/2WaxingCrescent.png", true, "🌘"]
+        };
+        return map[phase];
+    }
 
     function fitText(el) {
         let fs = 12;
@@ -1160,9 +1139,9 @@ function renderMoonHtml(y, m, d) {
 
                 let moonHtml = "";
                 if (showMoon) {
-                    const [moonSrc, isMirror, fb] = getMoonData(year, m, d);
-                    const flipStyle = isMirror ? "transform:scaleX(-1);" : "";
-                    moonHtml = `<span class="moon-unit"><img src="${escapeHtml(moonSrc)}" alt="" style="${flipStyle}" onerror="this.style.display='none';this.nextElementSibling.style.display='block';"><span class="moon-fallback" style="display:none;${flipStyle}">${fb}</span></span>`;
+                    const [moonFile, isMirror, fb] = getMoonData(year, m, d);
+                    const mStyle = isMirror ? "transform:scaleX(-1);" : "";
+                    moonHtml = `<span class="moon-unit" data-moon-fallback="${fb}" style="background-image:url('${moonFile}');${mStyle}"></span>`;
                 }
 
                 grid += `<div class="${cls}">${icon}${moonHtml}<div class="date-num${easterClass}">${d}</div>${bottomLeftEmoji}</div>`;
@@ -1231,13 +1210,18 @@ function renderMoonHtml(y, m, d) {
     }
 
     async function verifyAssets() {
-        const [cOk, tOk] = await Promise.all([
-            checkImg("https://detectfraud.github.io/calendar/img/cross.png"),
-            checkImg("https://detectfraud.github.io/calendar/img/trident.png")
+        const [cOk, tOk, m1, m2, m3, m4, m5] = await Promise.all([
+            checkImg("img/cross.png"),
+            checkImg("img/trident.png"),
+            checkImg("img/1NewMoon.png"),
+            checkImg("img/2WaxingCrescent.png"),
+            checkImg("img/3FirstQuarter.png"),
+            checkImg("img/4WaxingFullMoon.png"),
+            checkImg("img/5FullMoon.png")
         ]);
         document.body.classList.toggle("missing-cross", !cOk);
         document.body.classList.toggle("missing-trident", !tOk);
-        document.body.classList.remove("missing-moon");
+        document.body.classList.toggle("missing-moon", !(m1 && m2 && m3 && m4 && m5));
     }
 
     function triggerDownload(blob, filename) {
@@ -1317,7 +1301,7 @@ function renderMoonHtml(y, m, d) {
     }
 
     function getBaseExportStyles() {
-        return `@page{size:A4 landscape;margin:0;}*{box-sizing:border-box;}body{margin:0;padding:0;font-family:'Arial Black',Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;}.page{width:297mm;height:204mm;margin:0 auto;background:#fff;display:flex;flex-direction:column;align-items:center;page-break-after:always;break-after:page;position:relative;overflow:hidden;}.page:last-child{page-break-after:auto;break-after:auto;}.month-header{width:280mm;height:14mm;margin-top:4.5mm;margin-bottom:2.5mm;display:flex;align-items:center;justify-content:center;gap:20px;}.month-title{font-size:27pt;font-weight:bold;text-transform:uppercase;display:flex;align-items:center;gap:25px;line-height:1;}.month-emoji{font-size:30pt;opacity:.85;line-height:1;}.mirror{transform:scaleX(-1);display:inline-block;}.calendar-grid{display:grid;grid-template-columns:repeat(7,40mm);border-left:.5mm solid #000;border-top:.5mm solid #000;}.weekday-name,.cell{width:40mm;border-right:.5mm solid #000;border-bottom:.5mm solid #000;display:flex;align-items:center;justify-content:center;}.weekday-name{height:10mm;font-weight:bold;font-size:14pt;}.cell{height:28mm;position:relative;}.col-5 .date-num,.col-6 .date-num{color:#c00000;}.date-num{font-size:52pt;font-weight:bold;line-height:1;z-index:2;position:relative;}.date-num.outline{color:transparent;-webkit-text-stroke:1pt black;}.is-holiday .date-num{text-decoration:underline;color:#BB0102!important;}.main-h,.main-c{background-color:#DA9697!important;}.main-l .date-num{text-decoration:underline;}.event-emoji-bl{position:absolute;bottom:1.2mm;left:1.5mm;font-size:14pt;line-height:1;z-index:3;}.icon{position:absolute;top:1mm;left:1.5mm;font-size:14pt;line-height:1;z-index:3;}.moon-unit{position:absolute;top:1.5mm;right:1.5mm;width:6mm;height:6mm;display:flex;align-items:center;justify-content:center;z-index:3;}.moon-unit img{width:100%;height:100%;object-fit:contain;display:block;}.moon-fallback{font-size:5mm;line-height:1;display:block;}.col-0{background-color:#a8d08d;}.col-1{background-color:#9bc2e6;}.col-2{background-color:#E2B478;}.col-3{background-color:#c5a3df;}.col-4{background-color:#ffe699;}.col-5{background-color:#f4b084;}.col-6{background-color:#E6B8B8;}.holiday-container{height:28mm;background-color:#fffaf0;display:flex;flex-direction:column;justify-content:flex-start;padding:1.2mm 2.5mm;color:#604E7A;overflow:hidden;font-weight:bold;line-height:1.15;white-space:nowrap;gap:1.2mm;}.calendar-grid .holiday-container{border-right:.5mm solid #000;border-bottom:.5mm solid #000;}.full-width{width:280mm;border-left:.5mm solid #000;border-right:.5mm solid #000;border-bottom:.5mm solid #000;}.easter-font{font-family:'Bernard MT Condensed','Arial Black',sans-serif!important;font-size:50pt;font-weight:normal;line-height:1;-webkit-text-stroke:1pt gold;}.state-icon.trident{display:inline-block;width:2em;height:2em;background:url("https://detectfraud.github.io/calendar/img/trident.png") no-repeat center/contain;vertical-align:middle;}.rel-icon.cross{display:inline-block;width:1.6em;height:1.6em;background:url("https://detectfraud.github.io/calendar/img/cross.png") no-repeat center/contain;vertical-align:middle;}.holidays-sheet{width:100%;height:100%;padding:6mm 14mm;display:flex;flex-direction:column;justify-content:space-between;font-family:'Arial',sans-serif;background:#fff;}.holidays-sheet h1{text-align:center;color:#7ea85b;font-size:26pt;margin:0 0 2.5mm 0;font-weight:bold;line-height:1.1;}.hs-month-block{width:100%;margin-bottom:1.2mm;}.hs-month-name{text-align:center;font-weight:bold;font-size:13pt;margin-bottom:.6mm;line-height:1.15;}.hs-holiday-box{padding:4px 14px;font-size:10.5pt;line-height:1.22;font-weight:bold;color:#222;border-radius:3px;}.hs-red-bold-italic{color:#ff0000;font-style:italic;font-weight:900;}.hs-m1 .hs-month-name{color:#3232FF;}.hs-m1 .hs-holiday-box{background-color:#b2b2ff;}.hs-m2 .hs-month-name{color:#707070;}.hs-m2 .hs-holiday-box{background-color:#d1d1d6;}.hs-m3 .hs-month-name{color:#00BFFF;}.hs-m3 .hs-holiday-box{background-color:#9bdfff;}.hs-m4 .hs-month-name{color:#FF7F8C;}.hs-m4 .hs-holiday-box{background-color:#c9e2b3;}.hs-m5 .hs-month-name{color:#2DEDB6;}.hs-m5 .hs-holiday-box{background-color:#96e05d;}.hs-m6 .hs-month-name{color:#32CD32;}.hs-m6 .hs-holiday-box{background-color:#72b332;}.hs-m7 .hs-month-name{color:#008000;}.hs-m7 .hs-holiday-box{background-color:#00cc44;}.hs-m8 .hs-month-name{color:#7FA87F;}.hs-m8 .hs-holiday-box{background-color:#5d7a44;color:#fff;}.hs-m9 .hs-month-name{color:#808000;}.hs-m9 .hs-holiday-box{background-color:#ccff00;}.hs-m10 .hs-month-name{color:#DBB600;}.hs-m10 .hs-holiday-box{background-color:#ffd966;}.hs-m11 .hs-month-name{color:#895353;}.hs-m11 .hs-holiday-box{background-color:#cc8400;}.hs-m12 .hs-month-name{color:#6e6e6e;}.hs-m12 .hs-holiday-box{background-color:#aeaaaa;}`;
+        return `@page{size:A4 landscape;margin:0;}*{box-sizing:border-box;}body{margin:0;padding:0;font-family:'Arial Black',Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;}.page{width:297mm;height:204mm;margin:0 auto;background:#fff;display:flex;flex-direction:column;align-items:center;page-break-after:always;break-after:page;position:relative;overflow:hidden;}.page:last-child{page-break-after:auto;break-after:auto;}.month-header{width:280mm;height:14mm;margin-top:4.5mm;margin-bottom:2.5mm;display:flex;align-items:center;justify-content:center;gap:20px;}.month-title{font-size:27pt;font-weight:bold;text-transform:uppercase;display:flex;align-items:center;gap:25px;line-height:1;}.month-emoji{font-size:30pt;opacity:.85;line-height:1;}.mirror{transform:scaleX(-1);display:inline-block;}.calendar-grid{display:grid;grid-template-columns:repeat(7,40mm);border-left:.5mm solid #000;border-top:.5mm solid #000;}.weekday-name,.cell{width:40mm;border-right:.5mm solid #000;border-bottom:.5mm solid #000;display:flex;align-items:center;justify-content:center;}.weekday-name{height:10mm;font-weight:bold;font-size:14pt;}.cell{height:28mm;position:relative;}.col-5 .date-num,.col-6 .date-num{color:#c00000;}.date-num{font-size:52pt;font-weight:bold;line-height:1;z-index:2;position:relative;}.date-num.outline{color:transparent;-webkit-text-stroke:1pt black;}.is-holiday .date-num{text-decoration:underline;color:#BB0102!important;}.main-h,.main-c{background-color:#DA9697!important;}.main-l .date-num{text-decoration:underline;}.event-emoji-bl{position:absolute;bottom:1.2mm;left:1.5mm;font-size:14pt;line-height:1;z-index:3;}.icon{position:absolute;top:1mm;left:1.5mm;font-size:14pt;line-height:1;z-index:3;}.moon-unit{position:absolute;top:1.5mm;right:1.5mm;width:6mm;height:6mm;background-size:contain;background-repeat:no-repeat;background-position:center;z-index:3;}.col-0{background-color:#a8d08d;}.col-1{background-color:#9bc2e6;}.col-2{background-color:#E2B478;}.col-3{background-color:#c5a3df;}.col-4{background-color:#ffe699;}.col-5{background-color:#f4b084;}.col-6{background-color:#E6B8B8;}.holiday-container{height:28mm;background-color:#fffaf0;display:flex;flex-direction:column;justify-content:flex-start;padding:1.2mm 2.5mm;color:#604E7A;overflow:hidden;font-weight:bold;line-height:1.15;white-space:nowrap;gap:1.2mm;}.calendar-grid .holiday-container{border-right:.5mm solid #000;border-bottom:.5mm solid #000;}.full-width{width:280mm;border-left:.5mm solid #000;border-right:.5mm solid #000;border-bottom:.5mm solid #000;}.easter-font{font-family:'Bernard MT Condensed','Arial Black',sans-serif!important;font-size:50pt;font-weight:normal;line-height:1;-webkit-text-stroke:1pt gold;}.state-icon.trident{display:inline-block;width:2em;height:2em;background:url("img/trident.png") no-repeat center/contain;vertical-align:middle;}.rel-icon.cross{display:inline-block;width:1.6em;height:1.6em;background:url("img/cross.png") no-repeat center/contain;vertical-align:middle;}.holidays-sheet{width:100%;height:100%;padding:6mm 14mm;display:flex;flex-direction:column;justify-content:space-between;font-family:'Arial',sans-serif;background:#fff;}.holidays-sheet h1{text-align:center;color:#7ea85b;font-size:26pt;margin:0 0 2.5mm 0;font-weight:bold;line-height:1.1;}.hs-month-block{width:100%;margin-bottom:1.2mm;}.hs-month-name{text-align:center;font-weight:bold;font-size:13pt;margin-bottom:.6mm;line-height:1.15;}.hs-holiday-box{padding:4px 14px;font-size:10.5pt;line-height:1.22;font-weight:bold;color:#222;border-radius:3px;}.hs-red-bold-italic{color:#ff0000;font-style:italic;font-weight:900;}.hs-m1 .hs-month-name{color:#3232FF;}.hs-m1 .hs-holiday-box{background-color:#b2b2ff;}.hs-m2 .hs-month-name{color:#707070;}.hs-m2 .hs-holiday-box{background-color:#d1d1d6;}.hs-m3 .hs-month-name{color:#00BFFF;}.hs-m3 .hs-holiday-box{background-color:#9bdfff;}.hs-m4 .hs-month-name{color:#FF7F8C;}.hs-m4 .hs-holiday-box{background-color:#c9e2b3;}.hs-m5 .hs-month-name{color:#2DEDB6;}.hs-m5 .hs-holiday-box{background-color:#96e05d;}.hs-m6 .hs-month-name{color:#32CD32;}.hs-m6 .hs-holiday-box{background-color:#72b332;}.hs-m7 .hs-month-name{color:#008000;}.hs-m7 .hs-holiday-box{background-color:#00cc44;}.hs-m8 .hs-month-name{color:#7FA87F;}.hs-m8 .hs-holiday-box{background-color:#5d7a44;color:#fff;}.hs-m9 .hs-month-name{color:#808000;}.hs-m9 .hs-holiday-box{background-color:#ccff00;}.hs-m10 .hs-month-name{color:#DBB600;}.hs-m10 .hs-holiday-box{background-color:#ffd966;}.hs-m11 .hs-month-name{color:#895353;}.hs-m11 .hs-holiday-box{background-color:#cc8400;}.hs-m12 .hs-month-name{color:#6e6e6e;}.hs-m12 .hs-holiday-box{background-color:#aeaaaa;}`;
     }
 
     function downloadHtml(year) {
@@ -1325,11 +1309,17 @@ function renderMoonHtml(y, m, d) {
         triggerDownload(new Blob([docHtml], { type: "text/html;charset=utf-8" }), `calendar-${year}-A4-landscape.html`);
     }
 
+    function downloadWord(year) {
+        const wordHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8"><title>Календар ${year}</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]--><style>@page Section1{size:297mm 210mm;mso-page-orientation:landscape;margin:0;}div.Section1{page:Section1;}${getBaseExportStyles()}</style></head><body><div class="Section1">${getPrintablePagesHtml()}</div></body></html>`;
+        triggerDownload(new Blob(["\ufeff", wordHtml], { type: "application/msword;charset=utf-8" }), `calendar-${year}-A4-landscape.doc`);
+    }
+
     function runExport(fmt) {
         const year = parseInt(document.getElementById("year-select").value, 10) || 2027;
         document.getElementById("download-dropdown").classList.remove("open");
         if (fmt === "pdf") downloadPdf(year);
         else if (fmt === "html") downloadHtml(year);
+        else if (fmt === "doc") downloadWord(year);
     }
 
     const yearSelect = document.getElementById("year-select");
