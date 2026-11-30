@@ -1027,25 +1027,30 @@
     const ref = Date.UTC(2026, 0, 18, 19, 52, 0);
     const cur = Date.UTC(y, m, d, 12, 0, 0);
     const age = (((cur - ref) / 86400000) % syn + syn) % syn;
-    const phase = Math.floor((age / syn) * 8 + 0.5) % 8;
+    const phase = ((Math.floor((age / syn) * 8 + 0.5) % 8) + 8) % 8;
 
-    const map = {
-        0: [base + "moon-new.png", false],
-        1: [base + "moon-crescent.png", false],
-        2: [base + "moon-quarter.png", false],
-        3: [base + "moon-quarter.png", false],
-        4: [base + "moon-full.png", false],
-        5: [base + "moon-quarter.png", true],
-        6: [base + "moon-quarter.png", true],
-        7: [base + "moon-crescent.png", true]
+    const files = [
+        "moon-new.png",
+        "moon-crescent.png",
+        "moon-quarter.png",
+        "moon-quarter.png",
+        "moon-full.png",
+        "moon-quarter.png",
+        "moon-quarter.png",
+        "moon-crescent.png"
+    ];
+    const mirrors = [false, false, false, false, false, true, true, true];
+
+    return {
+        img: base + (files[phase] || "moon-full.png"),
+        mirror: Boolean(mirrors[phase])
     };
-    return map[phase];
 }
 
 function renderMoonHtml(y, m, d) {
-    const [src, mirror] = getMoonData(y, m, d);
-    const style = mirror ? ' style="transform: scaleX(-1);"' : '';
-    return `<div class="moon-unit"><img src="${src}" alt=""${style}></div>`;
+    const moon = getMoonData(y, m, d);
+    const cls = moon.mirror ? ' class="mirror"' : '';
+    return `<div class="moon-unit"><img src="${moon.img}" alt=""${cls}></div>`;
 }
 
     function fitText(el) {
