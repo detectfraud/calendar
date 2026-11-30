@@ -1429,6 +1429,25 @@ function getMoonData(y, m, d) {
     renderChips();
     generate();
     verifyAssets();
+
+    //XXX
+
+    (function () {
+    const colorSel = document.getElementById("custom-event-color");
+    if (!colorSel) return;
+    function syncSelectBg() {
+        colorSel.style.backgroundColor = colorSel.value;
+        colorSel.style.color = "#0f172a";
+    }
+    colorSel.addEventListener("change", syncSelectBg);
+    document.querySelectorAll(".preset-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            setTimeout(syncSelectBg, 0);
+        });
+    });
+    syncSelectBg();
+})();
+    
 </script>
 </body>
 </html>
