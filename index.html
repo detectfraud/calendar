@@ -739,7 +739,7 @@
     </style>
 </head>
 <body>
-    <div class="widget-shell" id="widget-shell">
+   <div class="widget-shell" id="widget-shell">
         <div class="fixed-top-bar" id="fixed-top-bar">
             <div class="cal-toolbar">
                 <div class="cal-group">
@@ -754,18 +754,18 @@
                 </div>
 
                 <div class="cal-group">
-                    <button type="button" class="btn btn-info" id="btn-guide" aria-expanded="false">Інструкція</button>
+                    <button type="button" class="btn btn-info" id="btn-guide" aria-expanded="false" style="width:auto;">Інструкція</button>
 
                     <div class="dropdown" id="download-dropdown">
-                        <button type="button" class="btn btn-dl-main" id="btn-dl-default" data-format="pdf">Скачати (PDF)</button>
-                        <button type="button" class="btn btn-dl-toggle" id="btn-dl-toggle" aria-label="Формати">▾</button>
+                        <button type="button" class="btn btn-dl-main" id="btn-dl-default" data-format="pdf" style="width:auto;">Скачати (PDF)</button>
+                        <button type="button" class="btn btn-dl-toggle" id="btn-dl-toggle" aria-label="Формати" style="width:auto;">▾</button>
                         <div class="dropdown-menu">
                             <button type="button" class="dropdown-item" data-format="pdf">PDF</button>
                             <button type="button" class="dropdown-item" data-format="html">HTML</button>
                         </div>
                     </div>
 
-                    <button type="button" class="btn btn-print" id="btn-print">Друк</button>
+                    <button type="button" class="btn btn-print" id="btn-print" style="width:auto;">Друк</button>
                 </div>
             </div>
 
@@ -774,7 +774,7 @@
                 <div class="guide-drawer-inner">
                     <h3>
                         <span>Коротка інструкція до «Конструктора календаря»</span>
-                        <button type="button" id="btn-close-guide" style="border:none; background:#bae6fd; color:#0f172a; border-radius:4px; padding:2px 8px; font-weight:700; cursor:pointer;">✕</button>
+                        <button type="button" id="btn-close-guide" style="border:none; background:#bae6fd; color:#0f172a; border-radius:4px; padding:2px 8px; font-weight:700; cursor:pointer; width:auto;">✕</button>
                     </h3>
                     <ul>
                         <li><strong>Рік і символи:</strong> оберіть рік (2026–2040), увімкніть чи вимкніть символи, 5 фаз місяця та 2-сторінковий список свят. Картинки беруться з папки <code>img/</code>.</li>
@@ -787,14 +787,14 @@
             <!-- ФОРМА ВЛАСНИХ ПОДІЙ ТА КАРТКИ ПОДІЙ ПІД НЕЮ -->
             <div class="events-bar">
                 <div class="preset-row" aria-label="Швидкі шаблони подій">
-                    <button type="button" class="preset-btn" data-prefix="🎂 День народження — " data-emoji="🎂" data-color="#f9a8d4" data-repeat="1">🎂 День народження</button>
-                    <button type="button" class="preset-btn" data-prefix="📌 Важлива дата: " data-emoji="📌" data-color="#fde047" data-repeat="0">📌 Важлива дата</button>
+                    <button type="button" class="preset-btn" data-prefix="🎂 День народження — " data-emoji="🎂" data-color="#f9a8d4" data-repeat="1" style="width:auto;">🎂 День народження</button>
+                    <button type="button" class="preset-btn" data-prefix="📌 Важлива дата: " data-emoji="📌" data-color="#fde047" data-repeat="0" style="width:auto;">📌 Важлива дата</button>
                 </div>
 
                 <form class="events-form" id="custom-event-form">
-                    <input type="date" id="custom-event-date" required>
                     <input type="text" id="custom-event-title" name="title" maxlength="90" placeholder="Власна подія або день народження..." required>
-                    <select id="custom-event-color" aria-label="Колір підсвітки картки події">
+                    <input type="date" id="custom-event-date" required>
+                    <select id="custom-event-color" aria-label="Колір підсвітки картки події" style="width:14ch; min-width:14ch; background:#f9a8d4; color:#0f172a;">
                         <option value="#f9a8d4" style="background:#f9a8d4; color:#0f172a;">Рожевий</option>
                         <option value="#86efac" style="background:#86efac; color:#0f172a;">Салатовий</option>
                         <option value="#7dd3fc" style="background:#7dd3fc; color:#0f172a;">Блакитний</option>
@@ -803,7 +803,7 @@
                         <option value="#d8b4fe" style="background:#d8b4fe; color:#0f172a;">Бузковий</option>
                     </select>
                     <label class="repeat-lbl"><input type="checkbox" id="custom-event-repeat" checked><span>Щороку</span></label>
-                    <button type="submit" class="btn btn-add">+ Додати</button>
+                    <button type="submit" class="btn btn-add" style="width:auto;">+ Додати</button>
                 </form>
 
                 <div class="events-chips" id="custom-events-chips"></div>
