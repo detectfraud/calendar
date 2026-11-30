@@ -1021,7 +1021,7 @@
         return [renderSheet(1, 6, true), renderSheet(7, 12, false)];
     }
 
-    function getMoonData(y, m, d) {
+function getMoonData(y, m, d) {
         const base = "https://detectfraud.github.io/calendar/img/";
         const syn = 29.530588853;
         const ref = Date.UTC(2026, 0, 18, 19, 52, 0);
@@ -1031,11 +1031,11 @@
         const map = {
             0: [base + "1NewMoon.png", false, "🌑"],
             1: [base + "2WaxingCrescent.png", false, "🌒"],
-            2: [base + "3FirstQuarter.png", false, "🌓"],
+            2: [base + "3FirstQuarter.png", true, "🌓"],
             3: [base + "4WaxingFullMoon.png", false, "🌔"],
             4: [base + "5FullMoon.png", false, "🌕"],
             5: [base + "4WaxingFullMoon.png", true, "🌖"],
-            6: [base + "3FirstQuarter.png", true, "🌗"],
+            6: [base + "3FirstQuarter.png", false, "🌗"],
             7: [base + "2WaxingCrescent.png", true, "🌘"]
         };
         return map[phase];
