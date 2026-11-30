@@ -1008,25 +1008,25 @@
         return [renderSheet(1, 6, true), renderSheet(7, 12, false)];
     }
 
-    function getMoonData(y, m, d) {
-        const syn = 29.530588853;
-        const ref = Date.UTC(2026, 0, 18, 19, 52, 0);
-        const cur = Date.UTC(y, m, d, 12, 0, 0);
-        const age = (((cur - ref) / 86400000) % syn + syn) % syn;
-        const phase = Math.floor((age / syn) * 8 + 0.5) % 8;
-        const map = {
-            0: ["img/1NewMoon.png", false, "🌑"],
-            1: ["img/2WaxingCrescent.png", false, "🌒"],
-            2: ["img/3FirstQuarter.png", false, "🌓"],
-            3: ["img/4WaxingFullMoon.png", false, "🌔"],
-            4: ["img/5FullMoon.png", false, "🌕"],
-            5: ["img/4WaxingFullMoon.png", true, "🌖"],
-            6: ["img/3FirstQuarter.png", true, "🌗"],
-            7: ["img/2WaxingCrescent.png", true, "🌘"]
-        };
-        return map[phase];
-    }
-
+function getMoonData(y, m, d) {
+    const base = "https://detectfraud.github.io/calendar/img/";
+    const syn = 29.530588853;
+    const ref = Date.UTC(2026, 0, 18, 19, 52, 0);
+    const cur = Date.UTC(y, m, d, 12, 0, 0);
+    const age = (((cur - ref) / 86400000) % syn + syn) % syn;
+    const phase = Math.floor((age / syn) * 8 + 0.5) % 8;
+    const map = {
+        0: [base + "1NewMoon.png", false, "🌑"],
+        1: [base + "2WaxingCrescent.png", false, "🌒"],
+        2: [base + "3FirstQuarter.png", false, "🌓"],
+        3: [base + "4WaxingFullMoon.png", false, "🌔"],
+        4: [base + "5FullMoon.png", false, "🌕"],
+        5: [base + "4WaxingFullMoon.png", true, "🌖"],
+        6: [base + "3FirstQuarter.png", true, "🌗"],
+        7: [base + "2WaxingCrescent.png", true, "🌘"]
+    };
+    return map[phase];
+}
     function fitText(el) {
         let fs = 12;
         el.style.fontSize = fs + "pt";
