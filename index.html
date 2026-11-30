@@ -8,8 +8,8 @@
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
 
-    <style>
-:root {
+ <style>
+        :root {
             --surface: #ffffff;
             --surface-soft: #eef2f6;
             --border: #cbd5e1;
@@ -266,7 +266,7 @@
 
         .events-form {
             display: grid;
-            grid-template-columns: minmax(180px, 1fr) 135px max-content auto auto;
+            grid-template-columns: minmax(180px, 1fr) 135px auto auto auto;
             gap: 6px;
             align-items: center;
         }
@@ -289,13 +289,13 @@
             width: 100%;
         }
 
-select#custom-event-color {
-    width: auto;
-    min-width: max-content;
-    padding-right: 22px;
-    color: #0f172a;
-    cursor: pointer;
-}
+        select#custom-event-color {
+            width: 175px;
+            min-width: 175px;
+            padding-right: 24px;
+            color: #0f172a;
+            cursor: pointer;
+        }
 
         select#custom-event-color option[value="#f9a8d4"] { background: #f9a8d4; color: #0f172a; }
         select#custom-event-color option[value="#86efac"] { background: #86efac; color: #0f172a; }
@@ -738,7 +738,7 @@ select#custom-event-color {
                 break-after: auto !important;
             }
         }
-    </style>
+</style>
 </head>
 <body>
    <div class="widget-shell" id="widget-shell">
