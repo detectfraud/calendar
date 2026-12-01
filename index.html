@@ -16,7 +16,42 @@
             --ink: #0f172a;
             --muted: #475569;
         }
+#myBtn {
+    width: 34px !important;
+    height: 34px !important;
+    padding: 0 !important;
+    font-size: 13px !important;
+    line-height: 1 !important;
+    border-radius: 6px !important;
+    bottom: 12px !important;
+    right: 12px !important;
+    z-index: 300 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
 
+/* Коли скрипт ховає кнопку через o.style.display = "none" */
+#myBtn[style*="display: none"] {
+    display: none !important;
+}
+
+@media (max-width: 768px) {
+    #myBtn {
+        width: 38px !important;
+        height: 38px !important;
+        padding: 0 !important;
+        font-size: 15px !important;
+        bottom: 10px !important;
+        right: 10px !important;
+    }
+}
+
+@media print {
+    #myBtn {
+        display: none !important;
+    }
+}
         * {
             box-sizing: border-box;
         }
