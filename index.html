@@ -1253,28 +1253,37 @@ function notifyParentHeight() {
 }
 
 function applyResponsiveScaling() {
-    syncTopSpacer();
-    const stage = document.getElementById("calendar-stage");
-    const wrappers = Array.from(document.querySelectorAll(".scale-wrapper"));
-    let availW = stage ? (stage.clientWidth - 20) : (document.documentElement.clientWidth - 20);
-    if (availW < 180) availW = 180;
-
-    wrappers.forEach((wrap) => {
-        const inner = wrap.querySelector(".scale-inner");
-        if (!inner) return;
-        const scale = Math.min(availW / PAGE_W_PX, 1);
-        wrap.style.width = `${Math.floor(PAGE_W_PX * scale)}px`;
-        wrap.style.height = `${Math.floor(PAGE_H_PX * scale)}px`;
-        inner.style.width = `${PAGE_W_PX}px`;
-        inner.style.height = `${PAGE_H_PX}px`;
-        inner.style.transform = `scale(${scale})`;
-    });
-
-    requestAnimationFrame(() => {
         syncTopSpacer();
-        notifyParentHeight();
+        const stage = document.getElementById("calendar-stage");
+        const wrappers = Array.from(document.querySelectorAll(".scale-wrapper"));
+        const rawW = Math.max(
+            stage ? stage.clientWidth : 0,
+            document.documentElement.clientWidth || 0,
+            window.innerWidth || 0
+        );
+        const availW = Math.max(rawW - 24, 240);
+
+        wrappers.forEach((wrap) => {
+            const inner = wrap.querySelector(".scale-inner");
+            if (!inner) return;
+            const scale = Math.min(availW / PAGE_W_PX, 1);
+            wrap.style.width = `${Math.floor(PAGE_W_PX * scale)}px`;
+            wrap.style.height = `${Math.floor(PAGE_H_PX * scale)}px`;
+            inner.style.width = `${PAGE_W_PX}px`;
+            inner.style.height = `${PAGE_H_PX}px`;
+            inner.style.transformOrigin = "top left";
+            inner.style.transform = `scale(${scale})`;
+        });
+
+        requestAnimationFrame(() => {
+            syncTopSpacer();
+            notifyParentHeight();
+        });
+    }
+
+    window.addEventListener("resize", () => {
+        applyResponsiveScaling();
     });
-}
 
     function generate() {
         const yearEl = document.getElementById("year-select");
