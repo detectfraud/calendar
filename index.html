@@ -1241,33 +1241,40 @@
         }
     }
 
-    function notifyParentHeight() {
-        if (window.parent && window.parent !== window) {
-            const h = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
-            window.parent.postMessage({ type: "CALENDAR_WIDGET_HEIGHT", height: h }, "*");
-        }
+function notifyParentHeight() {
+    if (window.parent && window.parent !== window) {
+        const render = document.getElementById("calendar-render");
+        const bar = document.getElementById("fixed-top-bar");
+        const barH = bar ? bar.offsetHeight : 0;
+        const renderH = render ? render.offsetHeight : 0;
+        const h = Math.max(barH + renderH + 24, 400);
+        window.parent.postMessage({ type: "CALENDAR_WIDGET_HEIGHT", height: h }, "*");
     }
+}
 
-    function applyResponsiveScaling() {
+function applyResponsiveScaling() {
+    syncTopSpacer();
+    const stage = document.getElementById("calendar-stage");
+    const wrappers = Array.from(document.querySelectorAll(".scale-wrapper"));
+    let availW = stage ? (stage.clientWidth - 20) : (document.documentElement.clientWidth - 20);
+    if (availW < 180) availW = 180;
+
+    wrappers.forEach((wrap) => {
+        const inner = wrap.querySelector(".scale-inner");
+        if (!inner) return;
+        const scale = Math.min(availW / PAGE_W_PX, 1);
+        wrap.style.width = `${Math.floor(PAGE_W_PX * scale)}px`;
+        wrap.style.height = `${Math.floor(PAGE_H_PX * scale)}px`;
+        inner.style.width = `${PAGE_W_PX}px`;
+        inner.style.height = `${PAGE_H_PX}px`;
+        inner.style.transform = `scale(${scale})`;
+    });
+
+    requestAnimationFrame(() => {
         syncTopSpacer();
-        const stage = document.getElementById("calendar-stage");
-        const wrappers = Array.from(document.querySelectorAll(".scale-wrapper"));
-        let availW = stage ? (stage.clientWidth - 20) : (document.documentElement.clientWidth - 20);
-        if (availW < 180) availW = 180;
-
-        wrappers.forEach((wrap) => {
-            const inner = wrap.querySelector(".scale-inner");
-            if (!inner) return;
-            const scale = Math.min(availW / PAGE_W_PX, 1);
-            wrap.style.width = `${Math.floor(PAGE_W_PX * scale)}px`;
-            wrap.style.height = `${Math.floor(PAGE_H_PX * scale)}px`;
-            inner.style.width = `${PAGE_W_PX}px`;
-            inner.style.height = `${PAGE_H_PX}px`;
-            inner.style.transform = `scale(${scale})`;
-        });
-
         notifyParentHeight();
-    }
+    });
+}
 
     function generate() {
         const yearEl = document.getElementById("year-select");
