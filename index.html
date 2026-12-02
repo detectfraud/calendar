@@ -902,7 +902,7 @@
         </div>
     </div>
 <script>
-   const MM_TO_PX = 3.7795275591;
+  const MM_TO_PX = 3.7795275591;
     const PAGE_W_MM = 297;
     const PAGE_H_MM = 209.5;
     const PAGE_W_PX = PAGE_W_MM * MM_TO_PX;
@@ -953,7 +953,10 @@
         if (!compact.length) return "";
         try {
             const json = JSON.stringify(compact);
-            return encodeURIComponent(btoa(unescape(encodeURIComponent(json))));
+            const bytes = new TextEncoder().encode(json);
+            let bin = "";
+            for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+            return encodeURIComponent(btoa(bin));
         } catch (e) {
             return "";
         }
@@ -985,7 +988,10 @@
             }
 
             if (!raw) return [];
-            const json = decodeURIComponent(escape(atob(decodeURIComponent(raw))));
+            const bin = atob(decodeURIComponent(raw));
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            const json = new TextDecoder().decode(bytes);
             const arr = JSON.parse(json);
             if (!Array.isArray(arr)) return [];
             const currentYr = new Date().getFullYear();
@@ -1075,6 +1081,7 @@
 
     function renderChips() {
         const box = document.getElementById("custom-events-chips");
+        if (!box) return;
         box.innerHTML = "";
         customEvents.forEach((ev) => {
             const chip = document.createElement("div");
@@ -1083,7 +1090,7 @@
             const emo = ev.emoji || extractEmojiFromTitle(ev.title);
             const shortDate = ev.date && ev.date.length >= 10 ? ev.date.slice(5) : ev.date;
             chip.innerHTML = `<span>${escapeHtml(emo)}</span> <strong>${escapeHtml(shortDate)}:</strong> <span>${escapeHtml(ev.title)}</span> <button type="button" data-id="${escapeHtml(ev.id)}" title="Видалити">×</button>`;
-            chip.querySelector("button").addEventListener("click", () => {
+            chip.querySelector("button")?.addEventListener("click", () => {
                 customEvents = customEvents.filter(x => x.id !== ev.id);
                 saveCustomEvents();
                 renderChips();
@@ -1236,8 +1243,7 @@
 
     function notifyParentHeight() {
         if (window.parent && window.parent !== window) {
-            const shell = document.getElementById("widget-shell");
-            const h = shell ? Math.ceil(shell.getBoundingClientRect().height + 16) : Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+            const h = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
             window.parent.postMessage({ type: "CALENDAR_WIDGET_HEIGHT", height: h }, "*");
         }
     }
@@ -1246,7 +1252,7 @@
         syncTopSpacer();
         const stage = document.getElementById("calendar-stage");
         const wrappers = Array.from(document.querySelectorAll(".scale-wrapper"));
-        let availW = stage.clientWidth - 20;
+        let availW = stage ? (stage.clientWidth - 20) : (document.documentElement.clientWidth - 20);
         if (availW < 180) availW = 180;
 
         wrappers.forEach((wrap) => {
@@ -1264,15 +1270,17 @@
     }
 
     function generate() {
-        const year = parseInt(document.getElementById("year-select").value, 10) || 2027;
-        const showCross = document.getElementById("chk-cross").checked;
-        const showTrident = document.getElementById("chk-trident").checked;
-        const showMoon = document.getElementById("chk-moon").checked;
-        const showHolidays2p = document.getElementById("chk-holidays-2p").checked;
+        const yearEl = document.getElementById("year-select");
+        const year = yearEl ? (parseInt(yearEl.value, 10) || 2027) : 2027;
+        const showCross = Boolean(document.getElementById("chk-cross")?.checked);
+        const showTrident = Boolean(document.getElementById("chk-trident")?.checked);
+        const showMoon = Boolean(document.getElementById("chk-moon")?.checked);
+        const showHolidays2p = Boolean(document.getElementById("chk-holidays-2p")?.checked);
 
         const hData = getYearHolidaysData(year);
         const { religious, state, religion, holidayList, easter } = hData;
         const render = document.getElementById("calendar-render");
+        if (!render) return;
         render.innerHTML = "";
         render.style.display = "flex";
         render.style.flexDirection = "column";
@@ -1444,7 +1452,7 @@
         sandbox.style.cssText = "position:fixed; left:-99999px; top:0; width:297mm; background:#ffffff; z-index:-1;";
         document.body.appendChild(sandbox);
 
-        modal.classList.add("active");
+        modal?.classList.add("active");
         try {
             const { jsPDF } = window.jspdf;
             const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
@@ -1452,10 +1460,10 @@
 
             for (let i = 0; i < sourcePages.length; i++) {
                 const p = Math.round((i / sourcePages.length) * 100);
-                fill.style.width = `${p}%`;
-                pct.textContent = `${p}%`;
-                step.textContent = `${i} / ${sourcePages.length}`;
-                sub.textContent = i < 12 ? `Місяць: ${monthsData[i]?.n || i + 1}` : `Список свят — стор. ${i - 11}`;
+                if (fill) fill.style.width = `${p}%`;
+                if (pct) pct.textContent = `${p}%`;
+                if (step) step.textContent = `${i} / ${sourcePages.length}`;
+                if (sub) sub.textContent = i < 12 ? `Місяць: ${monthsData[i]?.n || i + 1}` : `Список свят — стор. ${i - 11}`;
 
                 const clone = sourcePages[i].cloneNode(true);
                 clone.style.width = "297mm";
@@ -1479,14 +1487,14 @@
                 pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 297, 210);
 
                 const donePct = Math.round(((i + 1) / sourcePages.length) * 100);
-                fill.style.width = `${donePct}%`;
-                pct.textContent = `${donePct}%`;
-                step.textContent = `${i + 1} / ${sourcePages.length}`;
+                if (fill) fill.style.width = `${donePct}%`;
+                if (pct) pct.textContent = `${donePct}%`;
+                if (step) step.textContent = `${i + 1} / ${sourcePages.length}`;
             }
             pdf.save(`calendar-${year}-A4-landscape.pdf`);
         } finally {
             sandbox.remove();
-            setTimeout(() => modal.classList.remove("active"), 250);
+            setTimeout(() => modal?.classList.remove("active"), 250);
         }
     }
 
@@ -1504,19 +1512,22 @@
     }
 
     function runExport(fmt) {
-        const year = parseInt(document.getElementById("year-select").value, 10) || 2027;
-        document.getElementById("download-dropdown").classList.remove("open");
+        const yearEl = document.getElementById("year-select");
+        const year = yearEl ? (parseInt(yearEl.value, 10) || 2027) : 2027;
+        document.getElementById("download-dropdown")?.classList.remove("open");
         if (fmt === "pdf") downloadPdf(year);
         else if (fmt === "html") downloadHtml(year);
     }
 
     const yearSelect = document.getElementById("year-select");
-    for (let y = 2026; y <= 2040; y++) {
-        const opt = document.createElement("option");
-        opt.value = y;
-        opt.textContent = y;
-        if (y === 2027) opt.selected = true;
-        yearSelect.appendChild(opt);
+    if (yearSelect) {
+        for (let y = 2026; y <= 2040; y++) {
+            const opt = document.createElement("option");
+            opt.value = y;
+            opt.textContent = y;
+            if (y === 2027) opt.selected = true;
+            yearSelect.appendChild(opt);
+        }
     }
 
     const guideBtn = document.getElementById("btn-guide");
@@ -1524,6 +1535,7 @@
     const closeGuideBtn = document.getElementById("btn-close-guide");
 
     function toggleGuide(forceState) {
+        if (!guideDrawer || !guideBtn) return;
         const nextOpen = typeof forceState === "boolean" ? forceState : !guideDrawer.classList.contains("open");
         guideDrawer.classList.toggle("open", nextOpen);
         guideBtn.setAttribute("aria-expanded", String(nextOpen));
@@ -1531,28 +1543,35 @@
         setTimeout(() => { syncTopSpacer(); notifyParentHeight(); }, 380);
     }
 
-    guideBtn.addEventListener("click", () => toggleGuide());
-    closeGuideBtn.addEventListener("click", () => toggleGuide(false));
+    guideBtn?.addEventListener("click", () => toggleGuide());
+    closeGuideBtn?.addEventListener("click", () => toggleGuide(false));
 
     document.querySelectorAll(".preset-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
-            document.getElementById("custom-event-color").value = btn.dataset.color || "#7dd3fc";
-            document.getElementById("custom-event-repeat").checked = btn.dataset.repeat === "1";
+            const colorEl = document.getElementById("custom-event-color");
+            const repeatEl = document.getElementById("custom-event-repeat");
             const titleEl = document.getElementById("custom-event-title");
-            titleEl.value = btn.dataset.prefix || "";
-            titleEl.dataset.emoji = btn.dataset.emoji || "";
-            titleEl.focus();
+            if (colorEl) colorEl.value = btn.dataset.color || "#7dd3fc";
+            if (repeatEl) repeatEl.checked = btn.dataset.repeat === "1";
+            if (titleEl) {
+                titleEl.value = btn.dataset.prefix || "";
+                titleEl.dataset.emoji = btn.dataset.emoji || "";
+                titleEl.focus();
+            }
         });
     });
 
-    document.getElementById("custom-event-date").value = "2027-01-01";
-    document.getElementById("custom-event-form").addEventListener("submit", (e) => {
+    const dateInputEl = document.getElementById("custom-event-date");
+    if (dateInputEl) dateInputEl.value = "2027-01-01";
+
+    document.getElementById("custom-event-form")?.addEventListener("submit", (e) => {
         e.preventDefault();
-        const dt = document.getElementById("custom-event-date").value;
+        const dt = document.getElementById("custom-event-date")?.value;
         const titleEl = document.getElementById("custom-event-title");
+        if (!titleEl) return;
         const ti = titleEl.value.trim();
-        const co = document.getElementById("custom-event-color").value;
-        const re = document.getElementById("custom-event-repeat").checked;
+        const co = document.getElementById("custom-event-color")?.value || "#7dd3fc";
+        const re = Boolean(document.getElementById("custom-event-repeat")?.checked);
         if (!dt || !ti) return;
         const emo = titleEl.dataset.emoji || extractEmojiFromTitle(ti);
         customEvents.push({
