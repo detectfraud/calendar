@@ -902,11 +902,13 @@
         </div>
     </div>
 <script>
-    const MM_TO_PX = 3.7795275591;
+   const MM_TO_PX = 3.7795275591;
     const PAGE_W_MM = 297;
     const PAGE_H_MM = 209.5;
     const PAGE_W_PX = PAGE_W_MM * MM_TO_PX;
     const PAGE_H_PX = PAGE_H_MM * MM_TO_PX;
+
+    const BLOGGER_URL = "https://kalendar-ua.blogspot.com/";
 
     const monthsData = [
         { n: "Січень", c: "#3232FF", e: "❄️" },
@@ -959,12 +961,29 @@
 
     function decodeEventsFromUrl() {
         try {
-            const search = new URLSearchParams(window.location.search);
-            let raw = search.get(EV_PARAM);
+            const sources = [window.location.search];
+            if (window.parent && window.parent !== window) {
+                try {
+                    if (window.parent.location && window.parent.location.search) {
+                        sources.unshift(window.parent.location.search);
+                    }
+                } catch (e) {}
+            }
+
+            let raw = null;
+            for (const q of sources) {
+                const sp = new URLSearchParams(q || "");
+                if (sp.get(EV_PARAM)) {
+                    raw = sp.get(EV_PARAM);
+                    break;
+                }
+            }
+
             if (!raw && window.location.hash) {
                 const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
                 raw = hashParams.get(EV_PARAM);
             }
+
             if (!raw) return [];
             const json = decodeURIComponent(escape(atob(decodeURIComponent(raw))));
             const arr = JSON.parse(json);
@@ -990,8 +1009,8 @@
         }
     }
 
-    function buildCurrentEventsUrl() {
-        const url = new URL(window.location.href);
+    function getBloggerShareUrl() {
+        const url = new URL(BLOGGER_URL);
         const encoded = encodeEventsToParam(customEvents);
         if (encoded) {
             url.searchParams.set(EV_PARAM, encoded);
@@ -1003,7 +1022,14 @@
 
     function saveCustomEvents() {
         try {
-            window.history.replaceState({}, "", buildCurrentEventsUrl());
+            const iframeUrl = new URL(window.location.href);
+            const encoded = encodeEventsToParam(customEvents);
+            if (encoded) {
+                iframeUrl.searchParams.set(EV_PARAM, encoded);
+            } else {
+                iframeUrl.searchParams.delete(EV_PARAM);
+            }
+            window.history.replaceState({}, "", iframeUrl.toString());
         } catch (e) {}
     }
 
@@ -1210,7 +1236,8 @@
 
     function notifyParentHeight() {
         if (window.parent && window.parent !== window) {
-            const h = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+            const shell = document.getElementById("widget-shell");
+            const h = shell ? Math.ceil(shell.getBoundingClientRect().height + 16) : Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
             window.parent.postMessage({ type: "CALENDAR_WIDGET_HEIGHT", height: h }, "*");
         }
     }
@@ -1542,19 +1569,6 @@
         delete titleEl.dataset.emoji;
         generate();
     });
-
-   const BLOGGER_URL = "https://kalendar-ua.blogspot.com/";
-
-    function getBloggerShareUrl() {
-        const url = new URL(BLOGGER_URL);
-        const encoded = encodeEventsToParam(customEvents);
-        if (encoded) {
-            url.searchParams.set(EV_PARAM, encoded);
-        } else {
-            url.searchParams.delete(EV_PARAM);
-        }
-        return url.toString();
-    }
 
     const copyEvUrlBtn = document.getElementById("btn-copy-ev-url");
     const bookmarkEvUrlBtn = document.getElementById("btn-bookmark-ev-url");
