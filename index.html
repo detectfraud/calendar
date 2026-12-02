@@ -873,6 +873,12 @@
                 </form>
 
                 <div class="events-chips" id="custom-events-chips"></div>
+
+                <div class="url-bookmark-bar" id="url-bookmark-bar" style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:6px; font-size:12px;">
+                    <button type="button" class="btn" id="btn-copy-ev-url" style="height:28px; padding:0 10px; background:#e2e8f0; color:#0f172a; width:auto;">Копіювати посилання з подіями</button>
+                    <button type="button" class="btn" id="btn-bookmark-ev-url" style="height:28px; padding:0 10px; background:#fef3c7; color:#78350f; border:1px solid #f59e0b; width:auto;">Зберегти в закладки (Ctrl+D)</button>
+                    <span id="ev-url-status" style="font-weight:600; color:#334155;"></span>
+                </div>
             </div>
         </div>
 
@@ -895,7 +901,6 @@
             </div>
         </div>
     </div>
-
 <script>
     const MM_TO_PX = 3.7795275591;
     const PAGE_W_MM = 297;
@@ -923,19 +928,86 @@
         "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"
     ];
 
-    const CUSTOM_EVENTS_KEY = "calendar_custom_events_v5";
+    const EV_PARAM = "ev";
     let customEvents = [];
 
-    try {
-        const raw = localStorage.getItem(CUSTOM_EVENTS_KEY);
-        customEvents = raw ? JSON.parse(raw) : [];
-    } catch (e) {
-        customEvents = [];
+    function encodeEventsToParam(list) {
+        const compact = (list || [])
+            .filter(ev => ev && ev.date && ev.title)
+            .map(ev => {
+                const parts = String(ev.date).split("-");
+                const mmdd = parts.length === 3 ? `${parts[1]}-${parts[2]}` : String(ev.date);
+                const isBirthday = ev.emoji === "🎂" || /день народження/i.test(ev.title);
+                return {
+                    t: isBirthday ? "bd" : "imp",
+                    d: mmdd,
+                    n: String(ev.title).trim(),
+                    c: ev.color || (isBirthday ? "#f9a8d4" : "#fde047"),
+                    e: ev.emoji || (isBirthday ? "🎂" : "📌"),
+                    r: ev.repeatYearly ? 1 : 0,
+                    y: parts.length === 3 ? parseInt(parts[0], 10) : 2027
+                };
+            });
+        if (!compact.length) return "";
+        try {
+            const json = JSON.stringify(compact);
+            return encodeURIComponent(btoa(unescape(encodeURIComponent(json))));
+        } catch (e) {
+            return "";
+        }
+    }
+
+    function decodeEventsFromUrl() {
+        try {
+            const search = new URLSearchParams(window.location.search);
+            let raw = search.get(EV_PARAM);
+            if (!raw && window.location.hash) {
+                const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+                raw = hashParams.get(EV_PARAM);
+            }
+            if (!raw) return [];
+            const json = decodeURIComponent(escape(atob(decodeURIComponent(raw))));
+            const arr = JSON.parse(json);
+            if (!Array.isArray(arr)) return [];
+            const currentYr = new Date().getFullYear();
+            return arr
+                .filter(x => x && x.d && x.n)
+                .map((x, idx) => {
+                    const isBd = x.t === "bd";
+                    const baseYr = x.y || currentYr || 2027;
+                    const mmdd = String(x.d).length === 5 ? String(x.d) : String(x.d).slice(-5);
+                    return {
+                        id: `ev_${idx}_${mmdd}`,
+                        date: `${baseYr}-${mmdd}`,
+                        title: String(x.n),
+                        color: x.c || (isBd ? "#f9a8d4" : "#fde047"),
+                        emoji: x.e || (isBd ? "🎂" : "📌"),
+                        repeatYearly: x.r !== undefined ? Boolean(x.r) : true
+                    };
+                });
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function buildCurrentEventsUrl() {
+        const url = new URL(window.location.href);
+        const encoded = encodeEventsToParam(customEvents);
+        if (encoded) {
+            url.searchParams.set(EV_PARAM, encoded);
+        } else {
+            url.searchParams.delete(EV_PARAM);
+        }
+        return url.toString();
     }
 
     function saveCustomEvents() {
-        try { localStorage.setItem(CUSTOM_EVENTS_KEY, JSON.stringify(customEvents)); } catch (e) {}
+        try {
+            window.history.replaceState({}, "", buildCurrentEventsUrl());
+        } catch (e) {}
     }
+
+    customEvents = decodeEventsFromUrl();
 
     function escapeHtml(str) {
         return String(str)
@@ -983,7 +1055,8 @@
             chip.className = "ev-chip";
             chip.style.backgroundColor = ev.color || "#7dd3fc";
             const emo = ev.emoji || extractEmojiFromTitle(ev.title);
-            chip.innerHTML = `<span>${escapeHtml(emo)}</span> <strong>${escapeHtml(ev.date)}:</strong> <span>${escapeHtml(ev.title)}</span> <button type="button" data-id="${escapeHtml(ev.id)}" title="Видалити">×</button>`;
+            const shortDate = ev.date && ev.date.length >= 10 ? ev.date.slice(5) : ev.date;
+            chip.innerHTML = `<span>${escapeHtml(emo)}</span> <strong>${escapeHtml(shortDate)}:</strong> <span>${escapeHtml(ev.title)}</span> <button type="button" data-id="${escapeHtml(ev.id)}" title="Видалити">×</button>`;
             chip.querySelector("button").addEventListener("click", () => {
                 customEvents = customEvents.filter(x => x.id !== ev.id);
                 saveCustomEvents();
@@ -1106,7 +1179,7 @@
         return [renderSheet(1, 6, true), renderSheet(7, 12, false)];
     }
 
-function getMoonData(y, m, d) {
+    function getMoonData(y, m, d) {
         const base = "https://detectfraud.github.io/calendar/img/";
         const syn = 29.530588853;
         const ref = Date.UTC(2026, 0, 18, 19, 52, 0);
@@ -1466,32 +1539,39 @@ function getMoonData(y, m, d) {
         saveCustomEvents();
         renderChips();
         titleEl.value = "";
-        titleEl.dataset.emoji = "";
+        delete titleEl.dataset.emoji;
         generate();
     });
 
-    yearSelect.addEventListener("change", generate);
-    document.getElementById("chk-cross").addEventListener("change", generate);
-    document.getElementById("chk-trident").addEventListener("change", generate);
-    document.getElementById("chk-moon").addEventListener("change", generate);
-    document.getElementById("chk-holidays-2p").addEventListener("change", generate);
+    const copyEvUrlBtn = document.getElementById("btn-copy-ev-url");
+    const bookmarkEvUrlBtn = document.getElementById("btn-bookmark-ev-url");
+    const evUrlStatusEl = document.getElementById("ev-url-status");
 
-    const dd = document.getElementById("download-dropdown");
-    document.getElementById("btn-dl-default").addEventListener("click", () => runExport(document.getElementById("btn-dl-default").dataset.format || "pdf"));
-    document.getElementById("btn-dl-toggle").addEventListener("click", (e) => { e.stopPropagation(); dd.classList.toggle("open"); });
-    document.querySelectorAll(".dropdown-menu .dropdown-item").forEach((item) => {
-        item.addEventListener("click", () => {
-            const fmt = item.dataset.format;
-            const mainBtn = document.getElementById("btn-dl-default");
-            mainBtn.dataset.format = fmt;
-            mainBtn.textContent = `Скачати (${fmt.toUpperCase()})`;
-            runExport(fmt);
+    if (copyEvUrlBtn) {
+        copyEvUrlBtn.addEventListener("click", () => {
+            const shareUrl = buildCurrentEventsUrl();
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(shareUrl).then(() => {
+                    if (evUrlStatusEl) evUrlStatusEl.textContent = "Посилання скопійовано";
+                }).catch(() => {
+                    if (evUrlStatusEl) evUrlStatusEl.textContent = shareUrl;
+                });
+            } else if (evUrlStatusEl) {
+                evUrlStatusEl.textContent = shareUrl;
+            }
         });
-    });
-    document.addEventListener("click", () => dd.classList.remove("open"));
-    document.getElementById("btn-print").addEventListener("click", () => window.print());
+    }
 
-    window.addEventListener("resize", applyResponsiveScaling);
+    if (bookmarkEvUrlBtn) {
+        bookmarkEvUrlBtn.addEventListener("click", () => {
+            const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+            const shortcut = isMac ? "Cmd + D" : "Ctrl + D";
+            if (evUrlStatusEl) {
+                evUrlStatusEl.textContent = `Натисни ${shortcut}, щоб зберегти календар із подіями в закладки`;
+            }
+        });
+    }
+
     renderChips();
     generate();
     verifyAssets();
@@ -1499,20 +1579,20 @@ function getMoonData(y, m, d) {
     //XXX
 
     (function () {
-    const colorSel = document.getElementById("custom-event-color");
-    if (!colorSel) return;
-    function syncSelectBg() {
-        colorSel.style.backgroundColor = colorSel.value;
-        colorSel.style.color = "#0f172a";
-    }
-    colorSel.addEventListener("change", syncSelectBg);
-    document.querySelectorAll(".preset-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-            setTimeout(syncSelectBg, 0);
+        const colorSel = document.getElementById("custom-event-color");
+        if (!colorSel) return;
+        function syncSelectBg() {
+            colorSel.style.backgroundColor = colorSel.value;
+            colorSel.style.color = "#0f172a";
+        }
+        colorSel.addEventListener("change", syncSelectBg);
+        document.querySelectorAll(".preset-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                setTimeout(syncSelectBg, 0);
+            });
         });
-    });
-    syncSelectBg();
-})();
+        syncSelectBg();
+    })();
     
 </script>
     <script src="https://cdn.jsdelivr.net/gh/vibosoba/knop@main/script.js"></script>
