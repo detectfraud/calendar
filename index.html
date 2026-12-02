@@ -1543,16 +1543,29 @@
         generate();
     });
 
+   const BLOGGER_URL = "https://kalendar-ua.blogspot.com/";
+
+    function getBloggerShareUrl() {
+        const url = new URL(BLOGGER_URL);
+        const encoded = encodeEventsToParam(customEvents);
+        if (encoded) {
+            url.searchParams.set(EV_PARAM, encoded);
+        } else {
+            url.searchParams.delete(EV_PARAM);
+        }
+        return url.toString();
+    }
+
     const copyEvUrlBtn = document.getElementById("btn-copy-ev-url");
     const bookmarkEvUrlBtn = document.getElementById("btn-bookmark-ev-url");
     const evUrlStatusEl = document.getElementById("ev-url-status");
 
     if (copyEvUrlBtn) {
         copyEvUrlBtn.addEventListener("click", () => {
-            const shareUrl = buildCurrentEventsUrl();
+            const shareUrl = getBloggerShareUrl();
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(shareUrl).then(() => {
-                    if (evUrlStatusEl) evUrlStatusEl.textContent = "Посилання скопійовано";
+                    if (evUrlStatusEl) evUrlStatusEl.textContent = "Посилання на Blogger скопійовано";
                 }).catch(() => {
                     if (evUrlStatusEl) evUrlStatusEl.textContent = shareUrl;
                 });
@@ -1564,10 +1577,14 @@
 
     if (bookmarkEvUrlBtn) {
         bookmarkEvUrlBtn.addEventListener("click", () => {
+            const shareUrl = getBloggerShareUrl();
             const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
             const shortcut = isMac ? "Cmd + D" : "Ctrl + D";
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(shareUrl).catch(() => {});
+            }
             if (evUrlStatusEl) {
-                evUrlStatusEl.textContent = `Натисни ${shortcut}, щоб зберегти календар із подіями в закладки`;
+                evUrlStatusEl.textContent = `Лінк для Blogger скопійовано — натисни ${shortcut}, щоб додати в закладки`;
             }
         });
     }
