@@ -1706,9 +1706,50 @@ verifyAssets();
     });
     syncSelectBg();
 })();
-    
+["chk-cross", "chk-trident", "chk-moon", "chk-holidays-2p", "year-select"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+        el.addEventListener("change", () => {
+            generate();
+        });
+    }
+});
+
+const dlDropdown = document.getElementById("download-dropdown");
+const dlDefaultBtn = document.getElementById("btn-dl-default");
+const dlToggleBtn = document.getElementById("btn-dl-toggle");
+const printBtn = document.getElementById("btn-print");
+
+if (dlDefaultBtn) {
+    dlDefaultBtn.addEventListener("click", () => {
+        runExport(dlDefaultBtn.dataset.format || "html");
+    });
+}
+
+if (dlToggleBtn && dlDropdown) {
+    dlToggleBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        dlDropdown.classList.toggle("open");
+    });
+    document.addEventListener("click", () => {
+        dlDropdown.classList.remove("open");
+    });
+}
+
+document.querySelectorAll("#download-dropdown .dropdown-item").forEach((item) => {
+    item.addEventListener("click", (e) => {
+        e.stopPropagation();
+        runExport(item.dataset.format || "html");
+    });
+});
+
+if (printBtn) {
+    printBtn.addEventListener("click", () => {
+        window.print();
+    });
+}    
 </script>
     <script src="https://cdn.jsdelivr.net/gh/vibosoba/knop@main/script.js"></script>
-</body>
+
 </body>
 </html>
