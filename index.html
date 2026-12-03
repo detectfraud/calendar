@@ -902,7 +902,7 @@
         </div>
     </div>
 <script>
-  const MM_TO_PX = 3.7795275591;
+ const MM_TO_PX = 3.7795275591;
     const PAGE_W_MM = 297;
     const PAGE_H_MM = 209.5;
     const PAGE_W_PX = PAGE_W_MM * MM_TO_PX;
@@ -929,7 +929,26 @@
     ];
 
     const EV_PARAM = "ev";
+    const EV_STORAGE_KEY = "detectfraud_calendar_ev_v1";
     let customEvents = [];
+
+    function readEvFromStorage() {
+        try {
+            return window.localStorage.getItem(EV_STORAGE_KEY) || "";
+        } catch (e) {
+            return "";
+        }
+    }
+
+    function writeEvToStorage(encodedVal) {
+        try {
+            if (encodedVal) {
+                window.localStorage.setItem(EV_STORAGE_KEY, encodedVal);
+            } else {
+                window.localStorage.removeItem(EV_STORAGE_KEY);
+            }
+        } catch (e) {}
+    }
 
     function encodeEventsToParam(list) {
         const compact = (list || [])
@@ -964,6 +983,11 @@
             if (!raw && window.location.hash) {
                 const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
                 raw = hashParams.get(EV_PARAM);
+            }
+            if (raw) {
+                writeEvToStorage(raw);
+            } else {
+                raw = readEvFromStorage();
             }
             if (!raw) return [];
             const json = decodeURIComponent(escape(atob(decodeURIComponent(raw))));
@@ -1002,6 +1026,8 @@
     }
 
     function saveCustomEvents() {
+        const encoded = encodeEventsToParam(customEvents);
+        writeEvToStorage(encoded);
         try {
             window.history.replaceState({}, "", buildCurrentEventsUrl());
         } catch (e) {}
