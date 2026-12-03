@@ -930,8 +930,23 @@ const monthGenitive = [
 
 const EV_PARAM = "ev";
 const EV_STORAGE_KEY = "detectfraud_calendar_ev_v1";
+const GUIDE_SEEN_KEY = "detectfraud_calendar_guide_seen_v1";
 let bloggerHostUrl = "";
 let customEvents = [];
+
+function hasSeenGuide() {
+    try {
+        return window.localStorage.getItem(GUIDE_SEEN_KEY) === "1";
+    } catch (e) {
+        return true;
+    }
+}
+
+function markGuideSeen() {
+    try {
+        window.localStorage.setItem(GUIDE_SEEN_KEY, "1");
+    } catch (e) {}
+}
 
 function readEvFromStorage() {
     try {
@@ -1145,7 +1160,8 @@ function renderChips() {
         chip.className = "ev-chip";
         chip.style.backgroundColor = ev.color || "#7dd3fc";
         const emo = ev.emoji || extractEmojiFromTitle(ev.title);
-        const shortDate = ev.date && ev.date.length >= 10 ? ev.date.slice(5) : ev.date;
+        const dateParts = String(ev.date || "").split("-");
+        const shortDate = dateParts.length === 3 ? `${dateParts[2]}-${dateParts[1]}` : ev.date;
         chip.innerHTML = `<span>${escapeHtml(emo)}</span> <strong>${escapeHtml(shortDate)}:</strong> <span>${escapeHtml(ev.title)}</span> <button type="button" data-id="${escapeHtml(ev.id)}" title="Видалити">×</button>`;
         chip.querySelector("button").addEventListener("click", () => {
             customEvents = customEvents.filter(x => x.id !== ev.id);
@@ -1592,6 +1608,7 @@ function toggleGuide(forceState) {
     const nextOpen = typeof forceState === "boolean" ? forceState : !guideDrawer.classList.contains("open");
     guideDrawer.classList.toggle("open", nextOpen);
     guideBtn.setAttribute("aria-expanded", String(nextOpen));
+    markGuideSeen();
     syncTopSpacer();
     setTimeout(() => { syncTopSpacer(); notifyParentHeight(); }, 380);
 }
@@ -1691,6 +1708,13 @@ renderChips();
 generate();
 verifyAssets();
 
+if (!hasSeenGuide()) {
+    guideDrawer.classList.add("open");
+    guideBtn.setAttribute("aria-expanded", "true");
+    syncTopSpacer();
+    notifyParentHeight();
+}
+
 (function () {
     const colorSel = document.getElementById("custom-event-color");
     if (!colorSel) return;
@@ -1747,7 +1771,7 @@ if (printBtn) {
     printBtn.addEventListener("click", () => {
         window.print();
     });
-}    
+}
 </script>
     <script src="https://cdn.jsdelivr.net/gh/vibosoba/knop@main/script.js"></script>
 
