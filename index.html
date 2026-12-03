@@ -1304,27 +1304,28 @@ function syncTopSpacer() {
             window.parent.postMessage({ type: "CALENDAR_WIDGET_HEIGHT", height: h }, "*");
         }
     }
+function applyResponsiveScaling() {
+    syncTopSpacer();
+    const stage = document.getElementById("calendar-stage");
+    const wrappers = Array.from(document.querySelectorAll(".scale-wrapper"));
+    if (!stage) return;
+    let availW = stage.clientWidth - 12;
+    if (availW < 240) availW = 240;
 
-    function applyResponsiveScaling() {
-        syncTopSpacer();
-        const stage = document.getElementById("calendar-stage");
-        const wrappers = Array.from(document.querySelectorAll(".scale-wrapper"));
-        let availW = stage.clientWidth - 20;
-        if (availW < 180) availW = 180;
+    wrappers.forEach((wrap) => {
+        const inner = wrap.querySelector(".scale-inner");
+        if (!inner) return;
+        const scale = availW / PAGE_W_PX;
+        wrap.style.width = `${Math.floor(PAGE_W_PX * scale)}px`;
+        wrap.style.height = `${Math.floor(PAGE_H_PX * scale)}px`;
+        inner.style.width = `${PAGE_W_PX}px`;
+        inner.style.height = `${PAGE_H_PX}px`;
+        inner.style.transform = `scale(${scale})`;
+        inner.style.transformOrigin = "top left";
+    });
 
-        wrappers.forEach((wrap) => {
-            const inner = wrap.querySelector(".scale-inner");
-            if (!inner) return;
-            const scale = Math.min(availW / PAGE_W_PX, 1);
-            wrap.style.width = `${Math.floor(PAGE_W_PX * scale)}px`;
-            wrap.style.height = `${Math.floor(PAGE_H_PX * scale)}px`;
-            inner.style.width = `${PAGE_W_PX}px`;
-            inner.style.height = `${PAGE_H_PX}px`;
-            inner.style.transform = `scale(${scale})`;
-        });
-
-        notifyParentHeight();
-    }
+    notifyParentHeight();
+}
 
     function generate() {
         const year = parseInt(document.getElementById("year-select").value, 10) || 2027;
