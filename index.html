@@ -902,7 +902,7 @@
         </div>
     </div>
 <script>
- const MM_TO_PX = 3.7795275591;
+const MM_TO_PX = 3.7795275591;
     const PAGE_W_MM = 297;
     const PAGE_H_MM = 209.5;
     const PAGE_W_PX = PAGE_W_MM * MM_TO_PX;
@@ -930,6 +930,7 @@
 
     const EV_PARAM = "ev";
     const EV_STORAGE_KEY = "detectfraud_calendar_ev_v1";
+    let bloggerHostUrl = "";
     let customEvents = [];
 
     function readEvFromStorage() {
@@ -976,19 +977,8 @@
         }
     }
 
-    function decodeEventsFromUrl() {
+    function decodeEventsFromRaw(raw) {
         try {
-            const search = new URLSearchParams(window.location.search);
-            let raw = search.get(EV_PARAM);
-            if (!raw && window.location.hash) {
-                const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-                raw = hashParams.get(EV_PARAM);
-            }
-            if (raw) {
-                writeEvToStorage(raw);
-            } else {
-                raw = readEvFromStorage();
-            }
             if (!raw) return [];
             const json = decodeURIComponent(escape(atob(decodeURIComponent(raw))));
             const arr = JSON.parse(json);
@@ -1014,8 +1004,28 @@
         }
     }
 
+    function decodeEventsFromUrl() {
+        try {
+            const search = new URLSearchParams(window.location.search);
+            let raw = search.get(EV_PARAM);
+            if (!raw && window.location.hash) {
+                const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+                raw = hashParams.get(EV_PARAM);
+            }
+            if (raw) {
+                writeEvToStorage(raw);
+            } else {
+                raw = readEvFromStorage();
+            }
+            return decodeEventsFromRaw(raw);
+        } catch (e) {
+            return [];
+        }
+    }
+
     function buildCurrentEventsUrl() {
-        const url = new URL(window.location.href);
+        const baseTarget = bloggerHostUrl || window.location.href;
+        const url = new URL(baseTarget);
         const encoded = encodeEventsToParam(customEvents);
         if (encoded) {
             url.searchParams.set(EV_PARAM, encoded);
@@ -1029,9 +1039,40 @@
         const encoded = encodeEventsToParam(customEvents);
         writeEvToStorage(encoded);
         try {
-            window.history.replaceState({}, "", buildCurrentEventsUrl());
+            const frameUrl = new URL(window.location.href);
+            if (encoded) {
+                frameUrl.searchParams.set(EV_PARAM, encoded);
+            } else {
+                frameUrl.searchParams.delete(EV_PARAM);
+            }
+            window.history.replaceState({}, "", frameUrl.toString());
         } catch (e) {}
+
+        if (window.parent && window.parent !== window) {
+            window.parent.postMessage({
+                type: "CALENDAR_EV_CHANGE",
+                ev: encoded
+            }, "*");
+        }
     }
+
+    window.addEventListener("message", function (event) {
+        const data = event.data || {};
+        if (data.type === "CALENDAR_HOST_CONTEXT") {
+            if (data.hostUrl) {
+                bloggerHostUrl = String(data.hostUrl);
+            }
+            if (data.ev) {
+                writeEvToStorage(String(data.ev));
+                const nextEvents = decodeEventsFromRaw(String(data.ev));
+                if (nextEvents.length > 0 && customEvents.length === 0) {
+                    customEvents = nextEvents;
+                    renderChips();
+                    generate();
+                }
+            }
+        }
+    });
 
     customEvents = decodeEventsFromUrl();
 
@@ -1602,8 +1643,6 @@
     generate();
     verifyAssets();
 
-    //XXX
-
     (function () {
         const colorSel = document.getElementById("custom-event-color");
         if (!colorSel) return;
@@ -1619,6 +1658,7 @@
         });
         syncSelectBg();
     })();
+```[cite: 2]
     
 </script>
     <script src="https://cdn.jsdelivr.net/gh/vibosoba/knop@main/script.js"></script>
