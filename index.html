@@ -903,407 +903,408 @@
     </div>
 <script>
 const MM_TO_PX = 3.7795275591;
-    const PAGE_W_MM = 297;
-    const PAGE_H_MM = 209.5;
-    const PAGE_W_PX = PAGE_W_MM * MM_TO_PX;
-    const PAGE_H_PX = PAGE_H_MM * MM_TO_PX;
+const PAGE_W_MM = 297;
+const PAGE_H_MM = 209.5;
+const PAGE_W_PX = PAGE_W_MM * MM_TO_PX;
+const PAGE_H_PX = PAGE_H_MM * MM_TO_PX;
 
-    const monthsData = [
-        { n: "Січень", c: "#3232FF", e: "❄️" },
-        { n: "Лютий", c: "#707070", e: "🌬️" },
-        { n: "Березень", c: "#00BFFF", e: "💧" },
-        { n: "Квітень", c: "#FF7F8C", e: "🌸" },
-        { n: "Травень", c: "#2DEDB6", e: "🌿" },
-        { n: "Червень", c: "#32CD32", e: "🍀" },
-        { n: "Липень", c: "#008000", e: "🌳" },
-        { n: "Серпень", c: "#7FA87F", e: "🌻" },
-        { n: "Вересень", c: "#808000", e: "🍎" },
-        { n: "Жовтень", c: "#DBB600", e: "🍁" },
-        { n: "Листопад", c: "#895353", e: "🍂" },
-        { n: "Грудень", c: "#856C99", e: "✨" }
-    ];
+const monthsData = [
+    { n: "Січень", c: "#3232FF", e: "❄️" },
+    { n: "Лютий", c: "#707070", e: "🌬️" },
+    { n: "Березень", c: "#00BFFF", e: "💧" },
+    { n: "Квітень", c: "#FF7F8C", e: "🌸" },
+    { n: "Травень", c: "#2DEDB6", e: "🌿" },
+    { n: "Червень", c: "#32CD32", e: "🍀" },
+    { n: "Липень", c: "#008000", e: "🌳" },
+    { n: "Серпень", c: "#7FA87F", e: "🌻" },
+    { n: "Вересень", c: "#808000", e: "🍎" },
+    { n: "Жовтень", c: "#DBB600", e: "🍁" },
+    { n: "Листопад", c: "#895353", e: "🍂" },
+    { n: "Грудень", c: "#856C99", e: "✨" }
+];
 
-    const monthGenitive = [
-        "січня", "лютого", "березня", "квітня", "травня", "червня",
-        "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"
-    ];
+const monthGenitive = [
+    "січня", "лютого", "березня", "квітня", "травня", "червня",
+    "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"
+];
 
-    const EV_PARAM = "ev";
-    const EV_STORAGE_KEY = "detectfraud_calendar_ev_v1";
-    let bloggerHostUrl = "";
-    let customEvents = [];
+const EV_PARAM = "ev";
+const EV_STORAGE_KEY = "detectfraud_calendar_ev_v1";
+let bloggerHostUrl = "";
+let customEvents = [];
 
-    function readEvFromStorage() {
-        try {
-            return window.localStorage.getItem(EV_STORAGE_KEY) || "";
-        } catch (e) {
-            return "";
+function readEvFromStorage() {
+    try {
+        return window.localStorage.getItem(EV_STORAGE_KEY) || "";
+    } catch (e) {
+        return "";
+    }
+}
+
+function writeEvToStorage(encodedVal) {
+    try {
+        if (encodedVal) {
+            window.localStorage.setItem(EV_STORAGE_KEY, encodedVal);
+        } else {
+            window.localStorage.removeItem(EV_STORAGE_KEY);
         }
-    }
+    } catch (e) {}
+}
 
-    function writeEvToStorage(encodedVal) {
-        try {
-            if (encodedVal) {
-                window.localStorage.setItem(EV_STORAGE_KEY, encodedVal);
-            } else {
-                window.localStorage.removeItem(EV_STORAGE_KEY);
+function encodeEventsToParam(list) {
+    const compact = (list || [])
+        .filter(ev => ev && ev.date && ev.title)
+        .map(ev => {
+            const parts = String(ev.date).split("-");
+            const mmdd = parts.length === 3 ? `${parts[1]}-${parts[2]}` : String(ev.date);
+            const isBirthday = ev.emoji === "🎂" || /день народження/i.test(ev.title);
+            return {
+                t: isBirthday ? "bd" : "imp",
+                d: mmdd,
+                n: String(ev.title).trim(),
+                c: ev.color || (isBirthday ? "#f9a8d4" : "#fde047"),
+                e: ev.emoji || (isBirthday ? "🎂" : "📌"),
+                r: ev.repeatYearly ? 1 : 0,
+                y: parts.length === 3 ? parseInt(parts[0], 10) : 2027
+            };
+        });
+    if (!compact.length) return "";
+    try {
+        const json = JSON.stringify(compact);
+        const bytes = new TextEncoder().encode(json);
+        let bin = "";
+        for (let i = 0; i < bytes.length; i++) {
+            bin += String.fromCharCode(bytes[i]);
+        }
+        return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    } catch (e) {
+        return "";
+    }
+}
+
+function decodeEventsFromRaw(raw) {
+    try {
+        if (!raw) return [];
+        let str = String(raw).trim();
+        str = str.replace(/ /g, "+");
+        for (let i = 0; i < 2; i++) {
+            try {
+                const next = decodeURIComponent(str);
+                if (next === str) break;
+                str = next;
+            } catch (e) {
+                break;
             }
-        } catch (e) {}
-    }
-
-    function encodeEventsToParam(list) {
-        const compact = (list || [])
-            .filter(ev => ev && ev.date && ev.title)
-            .map(ev => {
-                const parts = String(ev.date).split("-");
-                const mmdd = parts.length === 3 ? `${parts[1]}-${parts[2]}` : String(ev.date);
-                const isBirthday = ev.emoji === "🎂" || /день народження/i.test(ev.title);
+        }
+        str = str.replace(/-/g, "+").replace(/_/g, "/");
+        while (str.length % 4) str += "=";
+        const binStr = atob(str);
+        const bytes = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i++) {
+            bytes[i] = binStr.charCodeAt(i);
+        }
+        const json = new TextDecoder("utf-8").decode(bytes);
+        const arr = JSON.parse(json);
+        if (!Array.isArray(arr)) return [];
+        const currentYr = new Date().getFullYear();
+        return arr
+            .filter(x => x && x.d && x.n)
+            .map((x, idx) => {
+                const isBd = x.t === "bd";
+                const baseYr = x.y || currentYr || 2027;
+                const mmdd = String(x.d).length === 5 ? String(x.d) : String(x.d).slice(-5);
                 return {
-                    t: isBirthday ? "bd" : "imp",
-                    d: mmdd,
-                    n: String(ev.title).trim(),
-                    c: ev.color || (isBirthday ? "#f9a8d4" : "#fde047"),
-                    e: ev.emoji || (isBirthday ? "🎂" : "📌"),
-                    r: ev.repeatYearly ? 1 : 0,
-                    y: parts.length === 3 ? parseInt(parts[0], 10) : 2027
+                    id: `ev_${idx}_${mmdd}`,
+                    date: `${baseYr}-${mmdd}`,
+                    title: String(x.n),
+                    color: x.c || (isBd ? "#f9a8d4" : "#fde047"),
+                    emoji: x.e || (isBd ? "🎂" : "📌"),
+                    repeatYearly: x.r !== undefined ? Boolean(x.r) : true
                 };
             });
-        if (!compact.length) return "";
-        try {
-            const json = JSON.stringify(compact);
-            const bytes = new TextEncoder().encode(json);
-            let bin = "";
-            for (let i = 0; i < bytes.length; i++) {
-                bin += String.fromCharCode(bytes[i]);
-            }
-            return btoa(bin);
-        } catch (e) {
-            return "";
-        }
+    } catch (e) {
+        return [];
     }
+}
 
-    function decodeEventsFromRaw(raw) {
-        try {
-            if (!raw) return [];
-            let str = String(raw).trim();
-            for (let i = 0; i < 2; i++) {
-                try {
-                    const next = decodeURIComponent(str);
-                    if (next === str) break;
-                    str = next;
-                } catch (e) {
-                    break;
-                }
-            }
-            str = str.replace(/-/g, "+").replace(/_/g, "/");
-            while (str.length % 4) str += "=";
-            const binStr = atob(str);
-            const bytes = new Uint8Array(binStr.length);
-            for (let i = 0; i < binStr.length; i++) {
-                bytes[i] = binStr.charCodeAt(i);
-            }
-            const json = new TextDecoder("utf-8").decode(bytes);
-            const arr = JSON.parse(json);
-            if (!Array.isArray(arr)) return [];
-            const currentYr = new Date().getFullYear();
-            return arr
-                .filter(x => x && x.d && x.n)
-                .map((x, idx) => {
-                    const isBd = x.t === "bd";
-                    const baseYr = x.y || currentYr || 2027;
-                    const mmdd = String(x.d).length === 5 ? String(x.d) : String(x.d).slice(-5);
-                    return {
-                        id: `ev_${idx}_${mmdd}`,
-                        date: `${baseYr}-${mmdd}`,
-                        title: String(x.n),
-                        color: x.c || (isBd ? "#f9a8d4" : "#fde047"),
-                        emoji: x.e || (isBd ? "🎂" : "📌"),
-                        repeatYearly: x.r !== undefined ? Boolean(x.r) : true
-                    };
-                });
-        } catch (e) {
-            return [];
+function decodeEventsFromUrl() {
+    try {
+        const search = new URLSearchParams(window.location.search);
+        let raw = search.get(EV_PARAM);
+        if (!raw && window.location.hash) {
+            const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+            raw = hashParams.get(EV_PARAM);
         }
-    }
-
-    function decodeEventsFromUrl() {
-        try {
-            const search = new URLSearchParams(window.location.search);
-            let raw = search.get(EV_PARAM);
-            if (!raw && window.location.hash) {
-                const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-                raw = hashParams.get(EV_PARAM);
-            }
-            if (raw) {
-                writeEvToStorage(raw);
-            } else {
-                raw = readEvFromStorage();
-            }
-            return decodeEventsFromRaw(raw);
-        } catch (e) {
-            return [];
-        }
-    }
-
-    function buildCurrentEventsUrl() {
-        const baseTarget = bloggerHostUrl || window.location.href;
-        const url = new URL(baseTarget);
-        const encoded = encodeEventsToParam(customEvents);
-        if (encoded) {
-            url.searchParams.set(EV_PARAM, encoded);
+        if (raw) {
+            writeEvToStorage(raw);
         } else {
-            url.searchParams.delete(EV_PARAM);
+            raw = readEvFromStorage();
         }
-        return url.toString();
+        return decodeEventsFromRaw(raw);
+    } catch (e) {
+        return [];
     }
+}
 
-    function saveCustomEvents() {
-        const encoded = encodeEventsToParam(customEvents);
-        writeEvToStorage(encoded);
-        try {
-            const frameUrl = new URL(window.location.href);
-            if (encoded) {
-                frameUrl.searchParams.set(EV_PARAM, encoded);
-            } else {
-                frameUrl.searchParams.delete(EV_PARAM);
+function buildCurrentEventsUrl() {
+    const baseTarget = bloggerHostUrl || window.location.href;
+    const url = new URL(baseTarget);
+    const encoded = encodeEventsToParam(customEvents);
+    if (encoded) {
+        url.searchParams.set(EV_PARAM, encoded);
+    } else {
+        url.searchParams.delete(EV_PARAM);
+    }
+    return url.toString();
+}
+
+function saveCustomEvents() {
+    const encoded = encodeEventsToParam(customEvents);
+    writeEvToStorage(encoded);
+    try {
+        const frameUrl = new URL(window.location.href);
+        if (encoded) {
+            frameUrl.searchParams.set(EV_PARAM, encoded);
+        } else {
+            frameUrl.searchParams.delete(EV_PARAM);
+        }
+        window.history.replaceState({}, "", frameUrl.toString());
+    } catch (e) {}
+
+    if (window.parent && window.parent !== window) {
+        window.parent.postMessage({
+            type: "CALENDAR_EV_CHANGE",
+            ev: encoded
+        }, "*");
+    }
+}
+
+window.addEventListener("message", function (event) {
+    const data = event.data || {};
+    if (data.type === "CALENDAR_HOST_CONTEXT") {
+        if (data.hostUrl) {
+            bloggerHostUrl = String(data.hostUrl);
+        }
+        if (data.ev) {
+            writeEvToStorage(String(data.ev));
+            const nextEvents = decodeEventsFromRaw(String(data.ev));
+            if (nextEvents.length > 0 && customEvents.length === 0) {
+                customEvents = nextEvents;
+                renderChips();
+                generate();
             }
-            window.history.replaceState({}, "", frameUrl.toString());
-        } catch (e) {}
-
-        if (window.parent && window.parent !== window) {
-            window.parent.postMessage({
-                type: "CALENDAR_EV_CHANGE",
-                ev: encoded
-            }, "*");
         }
     }
+});
 
-    window.addEventListener("message", function (event) {
-        const data = event.data || {};
-        if (data.type === "CALENDAR_HOST_CONTEXT") {
-            if (data.hostUrl) {
-                bloggerHostUrl = String(data.hostUrl);
-            }
-            if (data.ev) {
-                writeEvToStorage(String(data.ev));
-                const nextEvents = decodeEventsFromRaw(String(data.ev));
-                if (nextEvents.length > 0 && customEvents.length === 0) {
-                    customEvents = nextEvents;
-                    renderChips();
-                    generate();
-                }
-            }
+customEvents = decodeEventsFromUrl();
+
+function escapeHtml(str) {
+    return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
+
+function extractEmojiFromTitle(title) {
+    const match = String(title || "").match(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
+    return match ? match[0] : "★";
+}
+
+function getEventsForMonth(year, monthIndex) {
+    const out = [];
+    customEvents.forEach((ev) => {
+        if (!ev.date) return;
+        const p = ev.date.split("-");
+        if (p.length !== 3) return;
+        const y = parseInt(p[0], 10);
+        const m = parseInt(p[1], 10) - 1;
+        const d = parseInt(p[2], 10);
+        if ((ev.repeatYearly || y === year) && m === monthIndex && !isNaN(d)) {
+            out.push({ ...ev, year: y, month: m, day: d, emoji: ev.emoji || extractEmojiFromTitle(ev.title) });
         }
     });
-
-    customEvents = decodeEventsFromUrl();
-
-    function escapeHtml(str) {
-        return String(str)
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;");
-    }
-
-    function extractEmojiFromTitle(title) {
-        const match = String(title || "").match(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
-        return match ? match[0] : "★";
-    }
-
-    function getEventsForMonth(year, monthIndex) {
-        const out = [];
-        customEvents.forEach((ev) => {
-            if (!ev.date) return;
-            const p = ev.date.split("-");
-            if (p.length !== 3) return;
-            const y = parseInt(p[0], 10);
-            const m = parseInt(p[1], 10) - 1;
-            const d = parseInt(p[2], 10);
-            if ((ev.repeatYearly || y === year) && m === monthIndex && !isNaN(d)) {
-                out.push({ ...ev, year: y, month: m, day: d, emoji: ev.emoji || extractEmojiFromTitle(ev.title) });
-            }
-        });
-        out.sort((a, b) => a.day - b.day);
-        return out;
-    }
+    out.sort((a, b) => a.day - b.day);
+    return out;
+}
 
 function syncTopSpacer() {
     const bar = document.getElementById("fixed-top-bar");
     const spacer = document.getElementById("top-spacer");
     if (bar && spacer) {
-        const h = Math.min(bar.offsetHeight, 360);
-        spacer.style.height = `${h}px`;
+        spacer.style.height = `${bar.offsetHeight}px`;
     }
 }
 
-    function renderChips() {
-        const box = document.getElementById("custom-events-chips");
-        box.innerHTML = "";
-        customEvents.forEach((ev) => {
-            const chip = document.createElement("div");
-            chip.className = "ev-chip";
-            chip.style.backgroundColor = ev.color || "#7dd3fc";
-            const emo = ev.emoji || extractEmojiFromTitle(ev.title);
-            const shortDate = ev.date && ev.date.length >= 10 ? ev.date.slice(5) : ev.date;
-            chip.innerHTML = `<span>${escapeHtml(emo)}</span> <strong>${escapeHtml(shortDate)}:</strong> <span>${escapeHtml(ev.title)}</span> <button type="button" data-id="${escapeHtml(ev.id)}" title="Видалити">×</button>`;
-            chip.querySelector("button").addEventListener("click", () => {
-                customEvents = customEvents.filter(x => x.id !== ev.id);
-                saveCustomEvents();
-                renderChips();
-                generate();
-                syncTopSpacer();
-            });
-            box.appendChild(chip);
+function renderChips() {
+    const box = document.getElementById("custom-events-chips");
+    box.innerHTML = "";
+    customEvents.forEach((ev) => {
+        const chip = document.createElement("div");
+        chip.className = "ev-chip";
+        chip.style.backgroundColor = ev.color || "#7dd3fc";
+        const emo = ev.emoji || extractEmojiFromTitle(ev.title);
+        const shortDate = ev.date && ev.date.length >= 10 ? ev.date.slice(5) : ev.date;
+        chip.innerHTML = `<span>${escapeHtml(emo)}</span> <strong>${escapeHtml(shortDate)}:</strong> <span>${escapeHtml(ev.title)}</span> <button type="button" data-id="${escapeHtml(ev.id)}" title="Видалити">×</button>`;
+        chip.querySelector("button").addEventListener("click", () => {
+            customEvents = customEvents.filter(x => x.id !== ev.id);
+            saveCustomEvents();
+            renderChips();
+            generate();
+            syncTopSpacer();
         });
-        syncTopSpacer();
-    }
+        box.appendChild(chip);
+    });
+    syncTopSpacer();
+}
 
-    function getOrthodoxEaster(year) {
-        const a = year % 4, b = year % 7, c = year % 19;
-        const d = (19 * c + 15) % 30;
-        const e = (2 * a + 4 * b - d + 34) % 7;
-        const month = Math.floor((d + e + 114) / 31);
-        const day = ((d + e + 114) % 31) + 1;
-        const dt = new Date(year, month - 1, day);
-        dt.setDate(dt.getDate() + 13);
-        return dt;
-    }
+function getOrthodoxEaster(year) {
+    const a = year % 4, b = year % 7, c = year % 19;
+    const d = (19 * c + 15) % 30;
+    const e = (2 * a + 4 * b - d + 34) % 7;
+    const month = Math.floor((d + e + 114) / 31);
+    const day = ((d + e + 114) % 31) + 1;
+    const dt = new Date(year, month - 1, day);
+    dt.setDate(dt.getDate() + 13);
+    return dt;
+}
 
-    function addDays(dt, n) {
-        const r = new Date(dt.getTime());
-        r.setDate(r.getDate() + n);
-        return r;
-    }
+function addDays(dt, n) {
+    const r = new Date(dt.getTime());
+    r.setDate(r.getDate() + n);
+    return r;
+}
 
-    function formatUa(dt) {
-        return `${dt.getDate()} ${monthGenitive[dt.getMonth()]}`;
-    }
+function formatUa(dt) {
+    return `${dt.getDate()} ${monthGenitive[dt.getMonth()]}`;
+}
 
-    function getYearHolidaysData(year) {
-        const easter = getOrthodoxEaster(year);
-        const lentStart = addDays(easter, -48), lentEnd = addDays(easter, -1);
-        const palmSunday = addDays(easter, -7), maundyThu = addDays(easter, -3);
-        const goodFriday = addDays(easter, -2), ascension = addDays(easter, 39), trinity = addDays(easter, 49);
+function getYearHolidaysData(year) {
+    const easter = getOrthodoxEaster(year);
+    const lentStart = addDays(easter, -48), lentEnd = addDays(easter, -1);
+    const palmSunday = addDays(easter, -7), maundyThu = addDays(easter, -3);
+    const goodFriday = addDays(easter, -2), ascension = addDays(easter, 39), trinity = addDays(easter, 49);
 
-        const religious = { 0: [1, 6], 1: [2], 2: [25], 3: [], 4: [], 5: [24, 29], 6: [], 7: [6, 15], 8: [8, 14], 9: [], 10: [21], 11: [25] };
-        const state = { 2: [8], 4: [8], 6: [15], 7: [24], 9: [1] };
-        const religion = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [20], 7: [1], 8: [11], 9: [], 10: [8], 11: [26, 31] };
+    const religious = { 0: [1, 6], 1: [2], 2: [25], 3: [], 4: [], 5: [24, 29], 6: [], 7: [6, 15], 8: [8, 14], 9: [], 10: [21], 11: [25] };
+    const state = { 2: [8], 4: [8], 6: [15], 7: [24], 9: [1] };
+    const religion = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [20], 7: [1], 8: [11], 9: [], 10: [8], 11: [26, 31] };
 
-        religious[palmSunday.getMonth()].push(palmSunday.getDate());
-        religious[easter.getMonth()].push(easter.getDate());
-        religious[ascension.getMonth()].push(ascension.getDate());
-        religious[trinity.getMonth()].push(trinity.getDate());
-        religious[lentStart.getMonth()].push(lentStart.getDate());
-        religious[maundyThu.getMonth()].push(maundyThu.getDate());
-        religious[goodFriday.getMonth()].push(goodFriday.getDate());
+    religious[palmSunday.getMonth()].push(palmSunday.getDate());
+    religious[easter.getMonth()].push(easter.getDate());
+    religious[ascension.getMonth()].push(ascension.getDate());
+    religious[trinity.getMonth()].push(trinity.getDate());
+    religious[lentStart.getMonth()].push(lentStart.getDate());
+    religious[maundyThu.getMonth()].push(maundyThu.getDate());
+    religious[goodFriday.getMonth()].push(goodFriday.getDate());
 
-        const lists = {
-            0: [{ d: 1, text: "• 1 січня - Обрізання Господнє + Святого Василя Великого" }, { d: 6, text: "• 6 січня - Богоявлення, Водохреще (Йордан)" }],
-            1: [{ d: 2, text: "• 2 лютого - Стрітення Господнє" }],
-            2: [{ d: 8, text: "• 8 березня - Міжнародний жіночий день" }, { d: 25, text: "• 25 березня - Благовіщення Діви Марії" }],
-            3: [],
-            4: [{ d: 8, text: "• 8 травня - День пам’яті та перемоги" }],
-            5: [{ d: 24, text: "• 24 червня - Різдво Іоанна Хрестителя (Івана Купала)" }, { d: 29, text: "• 29 червня - Апостолів Петра та Павла" }],
-            6: [{ d: 15, text: "• 15 липня - День Української Державності + День святого князя Володимира Великого, День хрещення Київської Русі" }, { d: 20, text: "• 20 липня - Пророка Іллі" }],
-            7: [{ d: 1, text: "• 1 серпня - Маковія (Медовий Спас)" }, { d: 6, text: "• 6 серпня - Преображення Господнє (Яблучний Спас)" }, { d: 15, text: "• 15 серпня - Успіння Пресвятої Богородиці" }, { d: 24, text: "• 24 серпня - День Незалежності України" }],
-            8: [{ d: 8, text: "• 8 вересня - Різдво Пресвятої Богородиці" }, { d: 11, text: "• 11 вересня - Усікновення глави Іоанна Предтечі" }, { d: 14, text: "• 14 вересня - Воздвиження Хреста Господнього" }],
-            9: [{ d: 1, text: "• 1 жовтня - Покров Пресвятої Богородиці - День захисників і захисниць України" }],
-            10: [{ d: 8, text: "• 8 листопада - Собор Архістратига Михайла" }, { d: 21, text: "• 21 листопада - Введення в храм Пресвятої Богородиці + Андрія Первозванного" }],
-            11: [{ d: 6, text: "• 6 грудня - День Святого Миколая" }, { d: 25, text: "• 25 грудня - <b style='color:#BB0102;'>РІЗДВО ХРИСТОВЕ</b>" }, { d: 26, text: "• 26 грудня - Собор Пресвятої Богородиці" }, { d: 31, text: "• 31 грудня - День святої Меланії, Щедрий вечір" }]
-        };
+    const lists = {
+        0: [{ d: 1, text: "• 1 січня - Обрізання Господнє + Святого Василя Великого" }, { d: 6, text: "• 6 січня - Богоявлення, Водохреще (Йордан)" }],
+        1: [{ d: 2, text: "• 2 лютого - Стрітення Господнє" }],
+        2: [{ d: 8, text: "• 8 березня - Міжнародний жіночий день" }, { d: 25, text: "• 25 березня - Благовіщення Діви Марії" }],
+        3: [],
+        4: [{ d: 8, text: "• 8 травня - День пам’яті та перемоги" }],
+        5: [{ d: 24, text: "• 24 червня - Різдво Іоанна Хрестителя (Івана Купала)" }, { d: 29, text: "• 29 червня - Апостолів Петра та Павла" }],
+        6: [{ d: 15, text: "• 15 липня - День Української Державності + День святого князя Володимира Великого, День хрещення Київської Русі" }, { d: 20, text: "• 20 липня - Пророка Іллі" }],
+        7: [{ d: 1, text: "• 1 серпня - Маковія (Медовий Спас)" }, { d: 6, text: "• 6 серпня - Преображення Господнє (Яблучний Спас)" }, { d: 15, text: "• 15 серпня - Успіння Пресвятої Богородиці" }, { d: 24, text: "• 24 серпня - День Незалежності України" }],
+        8: [{ d: 8, text: "• 8 вересня - Різдво Пресвятої Богородиці" }, { d: 11, text: "• 11 вересня - Усікновення глави Іоанна Предтечі" }, { d: 14, text: "• 14 вересня - Воздвиження Хреста Господнього" }],
+        9: [{ d: 1, text: "• 1 жовтня - Покров Пресвятої Богородиці - День захисників і захисниць України" }],
+        10: [{ d: 8, text: "• 8 листопада - Собор Архістратига Михайла" }, { d: 21, text: "• 21 листопада - Введення в храм Пресвятої Богородиці + Андрія Первозванного" }],
+        11: [{ d: 6, text: "• 6 грудня - День Святого Миколая" }, { d: 25, text: "• 25 грудня - <b style='color:#BB0102;'>РІЗДВО ХРИСТОВЕ</b>" }, { d: 26, text: "• 26 грудня - Собор Пресвятої Богородиці" }, { d: 31, text: "• 31 грудня - День святої Меланії, Щедрий вечір" }]
+    };
 
-        lists[lentStart.getMonth()].push({ d: lentStart.getDate(), text: `• з ${formatUa(lentStart)} по ${formatUa(lentEnd)} - Великий піст` });
-        lists[palmSunday.getMonth()].push({ d: palmSunday.getDate(), text: `• ${formatUa(palmSunday)} - Вербна неділя (Вхід Господній в Єрусалим)` });
-        lists[maundyThu.getMonth()].push({ d: maundyThu.getDate(), text: `• ${formatUa(maundyThu)} - Чистий четвер` });
-        lists[goodFriday.getMonth()].push({ d: goodFriday.getDate(), text: `• ${formatUa(goodFriday)} - Страсна п'ятниця` });
-        lists[easter.getMonth()].push({ d: easter.getDate(), text: `• ${formatUa(easter)} - <b style='color:#BB0102;font-size:15pt;font-family:Georgia;font-style:italic;'>ВЕЛИКДЕНЬ (Пасха)</b>` });
-        lists[ascension.getMonth()].push({ d: ascension.getDate(), text: `• ${formatUa(ascension)} - Вознесіння Господнє` });
-        lists[trinity.getMonth()].push({ d: trinity.getDate(), text: `• ${formatUa(trinity)} - День Святої Трійці` });
+    lists[lentStart.getMonth()].push({ d: lentStart.getDate(), text: `• з ${formatUa(lentStart)} по ${formatUa(lentEnd)} - Великий піст` });
+    lists[palmSunday.getMonth()].push({ d: palmSunday.getDate(), text: `• ${formatUa(palmSunday)} - Вербна неділя (Вхід Господній в Єрусалим)` });
+    lists[maundyThu.getMonth()].push({ d: maundyThu.getDate(), text: `• ${formatUa(maundyThu)} - Чистий четвер` });
+    lists[goodFriday.getMonth()].push({ d: goodFriday.getDate(), text: `• ${formatUa(goodFriday)} - Страсна п'ятниця` });
+    lists[easter.getMonth()].push({ d: easter.getDate(), text: `• ${formatUa(easter)} - <b style='color:#BB0102;font-size:15pt;font-family:Georgia;font-style:italic;'>ВЕЛИКДЕНЬ (Пасха)</b>` });
+    lists[ascension.getMonth()].push({ d: ascension.getDate(), text: `• ${formatUa(ascension)} - Вознесіння Господнє` });
+    lists[trinity.getMonth()].push({ d: trinity.getDate(), text: `• ${formatUa(trinity)} - День Святої Трійці` });
 
-        for (let m = 0; m < 12; m++) {
-            getEventsForMonth(year, m).forEach((ev) => {
-                lists[m].push({
-                    d: ev.day,
-                    text: `${escapeHtml(ev.emoji)} ${ev.day} ${monthGenitive[m]} - <span style="background:${escapeHtml(ev.color)}; color:#0f172a; padding:0 4px; border-radius:2px;">${escapeHtml(ev.title)}</span>`
-                });
+    for (let m = 0; m < 12; m++) {
+        getEventsForMonth(year, m).forEach((ev) => {
+            lists[m].push({
+                d: ev.day,
+                text: `${escapeHtml(ev.emoji)} ${ev.day} ${monthGenitive[m]} - <span style="background:${escapeHtml(ev.color)}; color:#0f172a; padding:0 4px; border-radius:2px;">${escapeHtml(ev.title)}</span>`
             });
-            lists[m].sort((a, b) => a.d - b.d);
+        });
+        lists[m].sort((a, b) => a.d - b.d);
+    }
+
+    const holidayList = {};
+    for (let m = 0; m < 12; m++) holidayList[m] = lists[m].map(x => x.text);
+    return { religious, state, religion, holidayList, easter, lentStart, lentEnd, palmSunday, maundyThu, goodFriday, ascension, trinity };
+}
+
+function buildTwoPageHolidaysHtml(year, hData) {
+    const { easter, lentStart, lentEnd, palmSunday, maundyThu, goodFriday, ascension, trinity } = hData;
+    const blocks = {
+        1: `• 1 січня - Обрізання Господнє + Святого Василя Великого.<br>• 6 січня - Богоявлення, Водохреще.`,
+        2: `• 2 лютого - Стрітення Господнє.<br>• з ${formatUa(lentStart)} по ${formatUa(lentEnd)} - Великий піст.`,
+        3: `• 8 березня - Міжнародний жіночий день.<br>• 25 березня - Благовіщення Діви Марії.`,
+        4: `• ${formatUa(palmSunday)} - Вербна неділя.<br>• ${formatUa(maundyThu)} - Чистий четвер.<br>• ${formatUa(goodFriday)} - Страсна п'ятниця.<br>• ${formatUa(easter)} <span class="hs-red-bold-italic">ВЕЛИКДЕНЬ (Пасха)</span>`,
+        5: `• 8 травня - День пам’яті та перемоги.<br>• ${formatUa(ascension)} - Вознесіння Господнє.<br>• ${formatUa(trinity)} - День Святої Трійці.`,
+        6: `• 24 червня - Різдво Іоанна Хрестителя (Івана Купала).<br>• 29 червня - Апостолів Петра та Павла.`,
+        7: `• 15 липня - День Української Державності + День хрещення Русі.<br>• 20 липня - Пророка Іллі.`,
+        8: `• 1 серпня - Маковія (Медовий Спас).<br>• 6 серпня - Преображення Господнє (Яблучний Спас).<br>• 15 серпня - Успіння Пресвятої Богородиці.<br>• 24 серпня - День Незалежності України.`,
+        9: `• 8 вересня - Різдво Пресвятої Богородиці.<br>• 11 вересня - Усікновення глави Іоанна Предтечі.<br>• 14 вересня - Воздвиження Хреста Господнього.`,
+        10: `• 1 жовтня - Покров Пресвятої Богородиці - День захисників України.`,
+        11: `• 8 листопада - Собор Архістратига Михайла.<br>• 21 листопада - Введення в храм Пресвятої Богородиці + Андрія Первозванного.`,
+        12: `• 6 грудня - День Святого Миколая.<br>• 25 грудня <span class="hs-red-bold-italic">РІЗДВО ХРИСТОВЕ</span><br>• 26 грудня - Собор Пресвятої Богородиці.<br>• 31 грудня - День святої Меланії, Щедрий вечір.`
+    };
+
+    function renderSheet(startM, endM, withHeader) {
+        let html = `<div class="holidays-sheet">`;
+        if (withHeader) html += `<h1>Дати свят (${year})</h1>`;
+        for (let m = startM; m <= endM; m++) {
+            html += `<div class="hs-month-block hs-m${m}">
+                <div class="hs-month-name">${monthsData[m - 1].n}</div>
+                <div class="hs-holiday-box">${blocks[m]}</div>
+            </div>`;
         }
-
-        const holidayList = {};
-        for (let m = 0; m < 12; m++) holidayList[m] = lists[m].map(x => x.text);
-        return { religious, state, religion, holidayList, easter, lentStart, lentEnd, palmSunday, maundyThu, goodFriday, ascension, trinity };
+        html += `</div>`;
+        return html;
     }
 
-    function buildTwoPageHolidaysHtml(year, hData) {
-        const { easter, lentStart, lentEnd, palmSunday, maundyThu, goodFriday, ascension, trinity } = hData;
-        const blocks = {
-            1: `• 1 січня - Обрізання Господнє + Святого Василя Великого.<br>• 6 січня - Богоявлення, Водохреще.`,
-            2: `• 2 лютого - Стрітення Господнє.<br>• з ${formatUa(lentStart)} по ${formatUa(lentEnd)} - Великий піст.`,
-            3: `• 8 березня - Міжнародний жіночий день.<br>• 25 березня - Благовіщення Діви Марії.`,
-            4: `• ${formatUa(palmSunday)} - Вербна неділя.<br>• ${formatUa(maundyThu)} - Чистий четвер.<br>• ${formatUa(goodFriday)} - Страсна п'ятниця.<br>• ${formatUa(easter)} <span class="hs-red-bold-italic">ВЕЛИКДЕНЬ (Пасха)</span>`,
-            5: `• 8 травня - День пам’яті та перемоги.<br>• ${formatUa(ascension)} - Вознесіння Господнє.<br>• ${formatUa(trinity)} - День Святої Трійці.`,
-            6: `• 24 червня - Різдво Іоанна Хрестителя (Івана Купала).<br>• 29 червня - Апостолів Петра та Павла.`,
-            7: `• 15 липня - День Української Державності + День хрещення Русі.<br>• 20 липня - Пророка Іллі.`,
-            8: `• 1 серпня - Маковія (Медовий Спас).<br>• 6 серпня - Преображення Господнє (Яблучний Спас).<br>• 15 серпня - Успіння Пресвятої Богородиці.<br>• 24 серпня - День Незалежності України.`,
-            9: `• 8 вересня - Різдво Пресвятої Богородиці.<br>• 11 вересня - Усікновення глави Іоанна Предтечі.<br>• 14 вересня - Воздвиження Хреста Господнього.`,
-            10: `• 1 жовтня - Покров Пресвятої Богородиці - День захисників України.`,
-            11: `• 8 листопада - Собор Архістратига Михайла.<br>• 21 листопада - Введення в храм Пресвятої Богородиці + Андрія Первозванного.`,
-            12: `• 6 грудня - День Святого Миколая.<br>• 25 грудня <span class="hs-red-bold-italic">РІЗДВО ХРИСТОВЕ</span><br>• 26 грудня - Собор Пресвятої Богородиці.<br>• 31 грудня - День святої Меланії, Щедрий вечір.`
-        };
+    return [renderSheet(1, 6, true), renderSheet(7, 12, false)];
+}
 
-        function renderSheet(startM, endM, withHeader) {
-            let html = `<div class="holidays-sheet">`;
-            if (withHeader) html += `<h1>Дати свят (${year})</h1>`;
-            for (let m = startM; m <= endM; m++) {
-                html += `<div class="hs-month-block hs-m${m}">
-                    <div class="hs-month-name">${monthsData[m - 1].n}</div>
-                    <div class="hs-holiday-box">${blocks[m]}</div>
-                </div>`;
-            }
-            html += `</div>`;
-            return html;
-        }
+function getMoonData(y, m, d) {
+    const base = "https://detectfraud.github.io/calendar/img/";
+    const syn = 29.530588853;
+    const ref = Date.UTC(2026, 0, 18, 19, 52, 0);
+    const cur = Date.UTC(y, m, d, 12, 0, 0);
+    const age = (((cur - ref) / 86400000) % syn + syn) % syn;
+    const phase = Math.floor((age / syn) * 8 + 0.5) % 8;
+    const map = {
+        0: [base + "1NewMoon.png", false, "🌑"],
+        1: [base + "2WaxingCrescent.png", false, "🌒"],
+        2: [base + "3FirstQuarter.png", true, "🌓"],
+        3: [base + "4WaxingFullMoon.png", false, "🌔"],
+        4: [base + "5FullMoon.png", false, "🌕"],
+        5: [base + "4WaxingFullMoon.png", true, "🌖"],
+        6: [base + "3FirstQuarter.png", false, "🌗"],
+        7: [base + "2WaxingCrescent.png", true, "🌘"]
+    };
+    return map[phase];
+}
 
-        return [renderSheet(1, 6, true), renderSheet(7, 12, false)];
-    }
-
-    function getMoonData(y, m, d) {
-        const base = "https://detectfraud.github.io/calendar/img/";
-        const syn = 29.530588853;
-        const ref = Date.UTC(2026, 0, 18, 19, 52, 0);
-        const cur = Date.UTC(y, m, d, 12, 0, 0);
-        const age = (((cur - ref) / 86400000) % syn + syn) % syn;
-        const phase = Math.floor((age / syn) * 8 + 0.5) % 8;
-        const map = {
-            0: [base + "1NewMoon.png", false, "🌑"],
-            1: [base + "2WaxingCrescent.png", false, "🌒"],
-            2: [base + "3FirstQuarter.png", true, "🌓"],
-            3: [base + "4WaxingFullMoon.png", false, "🌔"],
-            4: [base + "5FullMoon.png", false, "🌕"],
-            5: [base + "4WaxingFullMoon.png", true, "🌖"],
-            6: [base + "3FirstQuarter.png", false, "🌗"],
-            7: [base + "2WaxingCrescent.png", true, "🌘"]
-        };
-        return map[phase];
-    }
-
-    function fitText(el) {
-        let fs = 12;
+function fitText(el) {
+    let fs = 12;
+    el.style.fontSize = fs + "pt";
+    while ((el.scrollHeight > el.offsetHeight || el.scrollWidth > el.offsetWidth) && fs > 4.5) {
+        fs -= 0.1;
         el.style.fontSize = fs + "pt";
-        while ((el.scrollHeight > el.offsetHeight || el.scrollWidth > el.offsetWidth) && fs > 4.5) {
-            fs -= 0.1;
-            el.style.fontSize = fs + "pt";
-        }
     }
+}
 
-    function notifyParentHeight() {
-        if (window.parent && window.parent !== window) {
-            const h = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
-            window.parent.postMessage({ type: "CALENDAR_WIDGET_HEIGHT", height: h }, "*");
-        }
+function notifyParentHeight() {
+    if (window.parent && window.parent !== window) {
+        const h = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+        window.parent.postMessage({ type: "CALENDAR_WIDGET_HEIGHT", height: h }, "*");
     }
+}
+
 function applyResponsiveScaling() {
     syncTopSpacer();
     const stage = document.getElementById("calendar-stage");
@@ -1320,30 +1321,130 @@ function applyResponsiveScaling() {
         wrap.style.height = `${Math.floor(PAGE_H_PX * scale)}px`;
         inner.style.width = `${PAGE_W_PX}px`;
         inner.style.height = `${PAGE_H_PX}px`;
-        inner.style.transform = `scale(${scale})`;
         inner.style.transformOrigin = "top left";
+        inner.style.transform = `scale(${scale})`;
     });
 
     notifyParentHeight();
 }
 
-    function generate() {
-        const year = parseInt(document.getElementById("year-select").value, 10) || 2027;
-        const showCross = document.getElementById("chk-cross").checked;
-        const showTrident = document.getElementById("chk-trident").checked;
-        const showMoon = document.getElementById("chk-moon").checked;
-        const showHolidays2p = document.getElementById("chk-holidays-2p").checked;
+function generate() {
+    const year = parseInt(document.getElementById("year-select").value, 10) || 2027;
+    const showCross = document.getElementById("chk-cross").checked;
+    const showTrident = document.getElementById("chk-trident").checked;
+    const showMoon = document.getElementById("chk-moon").checked;
+    const showHolidays2p = document.getElementById("chk-holidays-2p").checked;
 
-        const hData = getYearHolidaysData(year);
-        const { religious, state, religion, holidayList, easter } = hData;
-        const render = document.getElementById("calendar-render");
-        render.innerHTML = "";
-        render.style.display = "flex";
-        render.style.flexDirection = "column";
-        render.style.alignItems = "center";
-        render.style.gap = "14px";
+    const hData = getYearHolidaysData(year);
+    const { religious, state, religion, holidayList, easter } = hData;
+    const render = document.getElementById("calendar-render");
+    render.innerHTML = "";
+    render.style.display = "flex";
+    render.style.flexDirection = "column";
+    render.style.alignItems = "center";
+    render.style.gap = "14px";
 
-        for (let m = 0; m < 12; m++) {
+    for (let m = 0; m < 12; m++) {
+        const wrapper = document.createElement("div");
+        wrapper.className = "scale-wrapper";
+
+        const inner = document.createElement("div");
+        inner.className = "scale-inner";
+
+        const page = document.createElement("div");
+        page.className = "page";
+
+        const customByDay = {};
+        getEventsForMonth(year, m).forEach((ev) => {
+            if (!customByDay[ev.day]) customByDay[ev.day] = [];
+            customByDay[ev.day].push(ev);
+        });
+
+        let grid = `<div class="month-header">
+            <span class="month-emoji">${monthsData[m].e}</span>
+            <span class="month-title" style="color:${monthsData[m].c}">${monthsData[m].n} ${year}</span>
+            <span class="month-emoji mirror">${monthsData[m].e}</span>
+        </div><div class="calendar-grid">`;
+
+        ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"].forEach((d, i) => {
+            grid += `<div class="weekday-name col-${i}">${d}</div>`;
+        });
+
+        const first = new Date(year, m, 1);
+        const offset = (first.getDay() === 0) ? 6 : first.getDay() - 1;
+        const days = new Date(year, m + 1, 0).getDate();
+        const total = offset + days;
+        const rows = Math.ceil(total / 7);
+
+        for (let i = 0; i < offset; i++) {
+            grid += `<div class="cell col-${i}"><div class="date-num outline">${new Date(year, m, 0).getDate() - offset + i + 1}</div></div>`;
+        }
+
+        for (let d = 1; d <= days; d++) {
+            const col = (offset + d - 1) % 7;
+            const isRel = religious[m]?.includes(d);
+            const isStat = state[m]?.includes(d);
+            const isReln = religion[m]?.includes(d);
+            const isEasterDay = (m === easter.getMonth() && d === easter.getDate());
+            const easterClass = isEasterDay ? " easter-font" : "";
+
+            let cls = `cell col-${col}`;
+            let bottomLeftEmoji = "";
+
+            const dayCustom = customByDay[d] || [];
+            if (dayCustom.length > 0) {
+                bottomLeftEmoji = `<span class="event-emoji-bl">${escapeHtml(dayCustom[0].emoji || "★")}</span>`;
+            }
+
+            let icon = "";
+            if (isReln) { cls += " main-l"; if (showCross) icon = `<span class="icon rel-icon cross"></span>`; }
+            if (isRel) { cls += " is-holiday main-h"; if (showCross) icon = `<span class="icon rel-icon cross"></span>`; }
+            else if (isStat) { cls += " is-holiday main-c"; if (showTrident) icon = `<span class="icon state-icon trident"></span>`; }
+
+            let moonHtml = "";
+            if (showMoon) {
+                const [moonSrc, isMirror, fb] = getMoonData(year, m, d);
+                const flipStyle = isMirror ? "transform:scaleX(-1);" : "";
+                moonHtml = `<span class="moon-unit"><img src="${escapeHtml(moonSrc)}" alt="" style="${flipStyle}" onerror="this.style.display='none';this.nextElementSibling.style.display='block';"><span class="moon-fallback" style="display:none;${flipStyle}">${fb}</span></span>`;
+            }
+
+            grid += `<div class="${cls}">${icon}${moonHtml}<div class="date-num${easterClass}">${d}</div>${bottomLeftEmoji}</div>`;
+        }
+
+        if (rows <= 5) {
+            for (let j = 1; j <= (35 - total); j++) {
+                grid += `<div class="cell col-${(total + j - 1) % 7}"><div class="date-num outline">${j}</div></div>`;
+            }
+        }
+
+        if (rows > 5) {
+            const span = 7 - (total % 7);
+            if (span > 0) {
+                grid += `<div class="holiday-container" style="grid-column:span ${span};">`;
+                holidayList[m]?.forEach(h => grid += `<div>${h}</div>`);
+                grid += `</div>`;
+            }
+        }
+        grid += `</div>`;
+
+        if (rows <= 5) {
+            grid += `<div class="holiday-container full-width">`;
+            holidayList[m]?.forEach(h => grid += `<div>${h}</div>`);
+            grid += `</div>`;
+        }
+
+        page.innerHTML = grid;
+        inner.appendChild(page);
+        wrapper.appendChild(inner);
+        render.appendChild(wrapper);
+
+        const b = page.querySelector(".holiday-container");
+        if (b) fitText(b);
+    }
+
+    if (showHolidays2p) {
+        const extraSheets = buildTwoPageHolidaysHtml(year, hData);
+        extraSheets.forEach((sheetHtml) => {
             const wrapper = document.createElement("div");
             wrapper.className = "scale-wrapper";
 
@@ -1352,337 +1453,259 @@ function applyResponsiveScaling() {
 
             const page = document.createElement("div");
             page.className = "page";
+            page.innerHTML = sheetHtml;
 
-            const customByDay = {};
-            getEventsForMonth(year, m).forEach((ev) => {
-                if (!customByDay[ev.day]) customByDay[ev.day] = [];
-                customByDay[ev.day].push(ev);
-            });
-
-            let grid = `<div class="month-header">
-                <span class="month-emoji">${monthsData[m].e}</span>
-                <span class="month-title" style="color:${monthsData[m].c}">${monthsData[m].n} ${year}</span>
-                <span class="month-emoji mirror">${monthsData[m].e}</span>
-            </div><div class="calendar-grid">`;
-
-            ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"].forEach((d, i) => {
-                grid += `<div class="weekday-name col-${i}">${d}</div>`;
-            });
-
-            const first = new Date(year, m, 1);
-            const offset = (first.getDay() === 0) ? 6 : first.getDay() - 1;
-            const days = new Date(year, m + 1, 0).getDate();
-            const total = offset + days;
-            const rows = Math.ceil(total / 7);
-
-            for (let i = 0; i < offset; i++) {
-                grid += `<div class="cell col-${i}"><div class="date-num outline">${new Date(year, m, 0).getDate() - offset + i + 1}</div></div>`;
-            }
-
-            for (let d = 1; d <= days; d++) {
-                const col = (offset + d - 1) % 7;
-                const isRel = religious[m]?.includes(d);
-                const isStat = state[m]?.includes(d);
-                const isReln = religion[m]?.includes(d);
-                const isEasterDay = (m === easter.getMonth() && d === easter.getDate());
-                const easterClass = isEasterDay ? " easter-font" : "";
-
-                let cls = `cell col-${col}`;
-                let bottomLeftEmoji = "";
-
-                const dayCustom = customByDay[d] || [];
-                if (dayCustom.length > 0) {
-                    bottomLeftEmoji = `<span class="event-emoji-bl">${escapeHtml(dayCustom[0].emoji || "★")}</span>`;
-                }
-
-                let icon = "";
-                if (isReln) { cls += " main-l"; if (showCross) icon = `<span class="icon rel-icon cross"></span>`; }
-                if (isRel) { cls += " is-holiday main-h"; if (showCross) icon = `<span class="icon rel-icon cross"></span>`; }
-                else if (isStat) { cls += " is-holiday main-c"; if (showTrident) icon = `<span class="icon state-icon trident"></span>`; }
-
-                let moonHtml = "";
-                if (showMoon) {
-                    const [moonSrc, isMirror, fb] = getMoonData(year, m, d);
-                    const flipStyle = isMirror ? "transform:scaleX(-1);" : "";
-                    moonHtml = `<span class="moon-unit"><img src="${escapeHtml(moonSrc)}" alt="" style="${flipStyle}" onerror="this.style.display='none';this.nextElementSibling.style.display='block';"><span class="moon-fallback" style="display:none;${flipStyle}">${fb}</span></span>`;
-                }
-
-                grid += `<div class="${cls}">${icon}${moonHtml}<div class="date-num${easterClass}">${d}</div>${bottomLeftEmoji}</div>`;
-            }
-
-            if (rows <= 5) {
-                for (let j = 1; j <= (35 - total); j++) {
-                    grid += `<div class="cell col-${(total + j - 1) % 7}"><div class="date-num outline">${j}</div></div>`;
-                }
-            }
-
-            if (rows > 5) {
-                const span = 7 - (total % 7);
-                if (span > 0) {
-                    grid += `<div class="holiday-container" style="grid-column:span ${span};">`;
-                    holidayList[m]?.forEach(h => grid += `<div>${h}</div>`);
-                    grid += `</div>`;
-                }
-            }
-            grid += `</div>`;
-
-            if (rows <= 5) {
-                grid += `<div class="holiday-container full-width">`;
-                holidayList[m]?.forEach(h => grid += `<div>${h}</div>`);
-                grid += `</div>`;
-            }
-
-            page.innerHTML = grid;
             inner.appendChild(page);
             wrapper.appendChild(inner);
             render.appendChild(wrapper);
+        });
+    }
 
-            const b = page.querySelector(".holiday-container");
-            if (b) fitText(b);
-        }
+    applyResponsiveScaling();
+}
 
-        if (showHolidays2p) {
-            const extraSheets = buildTwoPageHolidaysHtml(year, hData);
-            extraSheets.forEach((sheetHtml) => {
-                const wrapper = document.createElement("div");
-                wrapper.className = "scale-wrapper";
+function checkImg(src) {
+    return new Promise((res) => {
+        const img = new Image();
+        img.onload = () => res(img.naturalWidth > 0);
+        img.onerror = () => res(false);
+        img.src = `${src}?_t=${Date.now()}`;
+    });
+}
 
-                const inner = document.createElement("div");
-                inner.className = "scale-inner";
+async function verifyAssets() {
+    const [cOk, tOk] = await Promise.all([
+        checkImg("https://detectfraud.github.io/calendar/img/cross.png"),
+        checkImg("https://detectfraud.github.io/calendar/img/trident.png")
+    ]);
+    document.body.classList.toggle("missing-cross", !cOk);
+    document.body.classList.toggle("missing-trident", !tOk);
+    document.body.classList.remove("missing-moon");
+}
 
-                const page = document.createElement("div");
-                page.className = "page";
-                page.innerHTML = sheetHtml;
+function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
-                inner.appendChild(page);
-                wrapper.appendChild(inner);
-                render.appendChild(wrapper);
+async function downloadPdf(year) {
+    if (!window.html2canvas || !window.jspdf || !window.jspdf.jsPDF) {
+        window.print();
+        return;
+    }
+    const modal = document.getElementById("pdf-modal");
+    const fill = document.getElementById("pdf-fill");
+    const sub = document.getElementById("pdf-sub");
+    const step = document.getElementById("pdf-step");
+    const pct = document.getElementById("pdf-pct");
+
+    const sandbox = document.createElement("div");
+    sandbox.style.cssText = "position:fixed; left:-99999px; top:0; width:297mm; background:#ffffff; z-index:-1;";
+    document.body.appendChild(sandbox);
+
+    modal.classList.add("active");
+    try {
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+        const sourcePages = Array.from(document.querySelectorAll("#calendar-render .page"));
+
+        for (let i = 0; i < sourcePages.length; i++) {
+            const p = Math.round((i / sourcePages.length) * 100);
+            fill.style.width = `${p}%`;
+            pct.textContent = `${p}%`;
+            step.textContent = `${i} / ${sourcePages.length}`;
+            sub.textContent = i < 12 ? `Місяць: ${monthsData[i]?.n || i + 1}` : `Список свят — стор. ${i - 11}`;
+
+            const clone = sourcePages[i].cloneNode(true);
+            clone.style.width = "297mm";
+            clone.style.height = "209.5mm";
+            clone.style.transform = "none";
+            clone.style.margin = "0";
+            sandbox.innerHTML = "";
+            sandbox.appendChild(clone);
+
+            const canvas = await window.html2canvas(clone, {
+                scale: 2,
+                width: Math.round(PAGE_W_PX),
+                height: Math.round(PAGE_H_PX),
+                windowWidth: Math.round(PAGE_W_PX),
+                windowHeight: Math.round(PAGE_H_PX),
+                useCORS: true,
+                backgroundColor: "#ffffff"
             });
-        }
 
+            if (i > 0) pdf.addPage("a4", "landscape");
+            pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 297, 210);
+
+            const donePct = Math.round(((i + 1) / sourcePages.length) * 100);
+            fill.style.width = `${donePct}%`;
+            pct.textContent = `${donePct}%`;
+            step.textContent = `${i + 1} / ${sourcePages.length}`;
+        }
+        pdf.save(`calendar-${year}-A4-landscape.pdf`);
+    } finally {
+        sandbox.remove();
+        setTimeout(() => modal.classList.remove("active"), 250);
+    }
+}
+
+function getPrintablePagesHtml() {
+    return Array.from(document.querySelectorAll("#calendar-render .page")).map(p => p.outerHTML).join("\n");
+}
+
+function getBaseExportStyles() {
+    return `@page{size:A4 landscape;margin:0;}*{box-sizing:border-box;}body{margin:0;padding:0;font-family:'Arial Black',Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;}.page{width:297mm;height:204mm;margin:0 auto;background:#fff;display:flex;flex-direction:column;align-items:center;page-break-after:always;break-after:page;position:relative;overflow:hidden;}.page:last-child{page-break-after:auto;break-after:auto;}.month-header{width:280mm;height:14mm;margin-top:4.5mm;margin-bottom:2.5mm;display:flex;align-items:center;justify-content:center;gap:20px;}.month-title{font-size:27pt;font-weight:bold;text-transform:uppercase;display:flex;align-items:center;gap:25px;line-height:1;}.month-emoji{font-size:30pt;opacity:.85;line-height:1;}.mirror{transform:scaleX(-1);display:inline-block;}.calendar-grid{display:grid;grid-template-columns:repeat(7,40mm);border-left:.5mm solid #000;border-top:.5mm solid #000;}.weekday-name,.cell{width:40mm;border-right:.5mm solid #000;border-bottom:.5mm solid #000;display:flex;align-items:center;justify-content:center;}.weekday-name{height:10mm;font-weight:bold;font-size:14pt;}.cell{height:28mm;position:relative;}.col-5 .date-num,.col-6 .date-num{color:#c00000;}.date-num{font-size:52pt;font-weight:bold;line-height:1;z-index:2;position:relative;}.date-num.outline{color:transparent;-webkit-text-stroke:1pt black;}.is-holiday .date-num{text-decoration:underline;color:#BB0102!important;}.main-h,.main-c{background-color:#DA9697!important;}.main-l .date-num{text-decoration:underline;}.event-emoji-bl{position:absolute;bottom:1.2mm;left:1.5mm;font-size:14pt;line-height:1;z-index:3;}.icon{position:absolute;top:1mm;left:1.5mm;font-size:14pt;line-height:1;z-index:3;}.moon-unit{position:absolute;top:1.5mm;right:1.5mm;width:6mm;height:6mm;display:flex;align-items:center;justify-content:center;z-index:3;}.moon-unit img{width:100%;height:100%;object-fit:contain;display:block;}.moon-fallback{font-size:5mm;line-height:1;display:block;}.col-0{background-color:#a8d08d;}.col-1{background-color:#9bc2e6;}.col-2{background-color:#E2B478;}.col-3{background-color:#c5a3df;}.col-4{background-color:#ffe699;}.col-5{background-color:#f4b084;}.col-6{background-color:#E6B8B8;}.holiday-container{height:28mm;background-color:#fffaf0;display:flex;flex-direction:column;justify-content:flex-start;padding:1.2mm 2.5mm;color:#604E7A;overflow:hidden;font-weight:bold;line-height:1.15;white-space:nowrap;gap:1.2mm;}.calendar-grid .holiday-container{border-right:.5mm solid #000;border-bottom:.5mm solid #000;}.full-width{width:280mm;border-left:.5mm solid #000;border-right:.5mm solid #000;border-bottom:.5mm solid #000;}.easter-font{font-family:'Bernard MT Condensed','Arial Black',sans-serif!important;font-size:50pt;font-weight:normal;line-height:1;-webkit-text-stroke:1pt gold;}.state-icon.trident{display:inline-block;width:2em;height:2em;background:url("https://detectfraud.github.io/calendar/img/trident.png") no-repeat center/contain;vertical-align:middle;}.rel-icon.cross{display:inline-block;width:1.6em;height:1.6em;background:url("https://detectfraud.github.io/calendar/img/cross.png") no-repeat center/contain;vertical-align:middle;}.holidays-sheet{width:100%;height:100%;padding:6mm 14mm;display:flex;flex-direction:column;justify-content:space-between;font-family:'Arial',sans-serif;background:#fff;}.holidays-sheet h1{text-align:center;color:#7ea85b;font-size:26pt;margin:0 0 2.5mm 0;font-weight:bold;line-height:1.1;}.hs-month-block{width:100%;margin-bottom:1.2mm;}.hs-month-name{text-align:center;font-weight:bold;font-size:13pt;margin-bottom:.6mm;line-height:1.15;}.hs-holiday-box{padding:4px 14px;font-size:10.5pt;line-height:1.22;font-weight:bold;color:#222;border-radius:3px;}.hs-red-bold-italic{color:#ff0000;font-style:italic;font-weight:900;}.hs-m1 .hs-month-name{color:#3232FF;}.hs-m1 .hs-holiday-box{background-color:#b2b2ff;}.hs-m2 .hs-month-name{color:#707070;}.hs-m2 .hs-holiday-box{background-color:#d1d1d6;}.hs-m3 .hs-month-name{color:#00BFFF;}.hs-m3 .hs-holiday-box{background-color:#9bdfff;}.hs-m4 .hs-month-name{color:#FF7F8C;}.hs-m4 .hs-holiday-box{background-color:#c9e2b3;}.hs-m5 .hs-month-name{color:#2DEDB6;}.hs-m5 .hs-holiday-box{background-color:#96e05d;}.hs-m6 .hs-month-name{color:#32CD32;}.hs-m6 .hs-holiday-box{background-color:#72b332;}.hs-m7 .hs-month-name{color:#008000;}.hs-m7 .hs-holiday-box{background-color:#00cc44;}.hs-m8 .hs-month-name{color:#7FA87F;}.hs-m8 .hs-holiday-box{background-color:#5d7a44;color:#fff;}.hs-m9 .hs-month-name{color:#808000;}.hs-m9 .hs-holiday-box{background-color:#ccff00;}.hs-m10 .hs-month-name{color:#DBB600;}.hs-m10 .hs-holiday-box{background-color:#ffd966;}.hs-m11 .hs-month-name{color:#895353;}.hs-m11 .hs-holiday-box{background-color:#cc8400;}.hs-m12 .hs-month-name{color:#6e6e6e;}.hs-m12 .hs-holiday-box{background-color:#aeaaaa;}`;
+}
+
+function downloadHtml(year) {
+    const docHtml = `<!DOCTYPE html><html lang="uk"><head><meta charset="UTF-8"><title>Календар ${year}</title><style>${getBaseExportStyles()}</style></head><body>${getPrintablePagesHtml()}</body></html>`;
+    triggerDownload(new Blob([docHtml], { type: "text/html;charset=utf-8" }), `calendar-${year}-A4-landscape.html`);
+}
+
+function runExport(fmt) {
+    const year = parseInt(document.getElementById("year-select").value, 10) || 2027;
+    document.getElementById("download-dropdown").classList.remove("open");
+    if (fmt === "pdf") downloadPdf(year);
+    else if (fmt === "html") downloadHtml(year);
+}
+
+const yearSelect = document.getElementById("year-select");
+for (let y = 2026; y <= 2040; y++) {
+    const opt = document.createElement("option");
+    opt.value = y;
+    opt.textContent = y;
+    if (y === 2027) opt.selected = true;
+    yearSelect.appendChild(opt);
+}
+
+const guideBtn = document.getElementById("btn-guide");
+const guideDrawer = document.getElementById("guide-drawer");
+const closeGuideBtn = document.getElementById("btn-close-guide");
+
+function toggleGuide(forceState) {
+    const nextOpen = typeof forceState === "boolean" ? forceState : !guideDrawer.classList.contains("open");
+    guideDrawer.classList.toggle("open", nextOpen);
+    guideBtn.setAttribute("aria-expanded", String(nextOpen));
+    syncTopSpacer();
+    setTimeout(() => { syncTopSpacer(); notifyParentHeight(); }, 380);
+}
+
+guideBtn.addEventListener("click", () => toggleGuide());
+closeGuideBtn.addEventListener("click", () => toggleGuide(false));
+
+document.querySelectorAll(".preset-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+        document.getElementById("custom-event-color").value = btn.dataset.color || "#7dd3fc";
+        document.getElementById("custom-event-repeat").checked = btn.dataset.repeat === "1";
+        const titleEl = document.getElementById("custom-event-title");
+        titleEl.value = btn.dataset.prefix || "";
+        titleEl.dataset.emoji = btn.dataset.emoji || "";
+        titleEl.focus();
+    });
+});
+
+document.getElementById("custom-event-date").value = "2027-01-01";
+document.getElementById("custom-event-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const dt = document.getElementById("custom-event-date").value;
+    const titleEl = document.getElementById("custom-event-title");
+    const ti = titleEl.value.trim();
+    const co = document.getElementById("custom-event-color").value;
+    const re = document.getElementById("custom-event-repeat").checked;
+    if (!dt || !ti) return;
+    const emo = titleEl.dataset.emoji || extractEmojiFromTitle(ti);
+    customEvents.push({
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        date: dt,
+        title: ti,
+        color: co,
+        emoji: emo,
+        repeatYearly: re
+    });
+    saveCustomEvents();
+    renderChips();
+    titleEl.value = "";
+    delete titleEl.dataset.emoji;
+    generate();
+});
+
+const copyEvUrlBtn = document.getElementById("btn-copy-ev-url");
+const bookmarkEvUrlBtn = document.getElementById("btn-bookmark-ev-url");
+const evUrlStatusEl = document.getElementById("ev-url-status");
+
+if (copyEvUrlBtn) {
+    copyEvUrlBtn.addEventListener("click", () => {
+        const shareUrl = buildCurrentEventsUrl();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(shareUrl).then(() => {
+                if (evUrlStatusEl) evUrlStatusEl.textContent = "Посилання скопійовано";
+            }).catch(() => {
+                if (evUrlStatusEl) evUrlStatusEl.textContent = shareUrl;
+            });
+        } else if (evUrlStatusEl) {
+            evUrlStatusEl.textContent = shareUrl;
+        }
+    });
+}
+
+if (bookmarkEvUrlBtn) {
+    bookmarkEvUrlBtn.addEventListener("click", () => {
+        const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+        const shortcut = isMac ? "Cmd + D" : "Ctrl + D";
+        if (evUrlStatusEl) {
+            evUrlStatusEl.textContent = `Натисни ${shortcut}, щоб зберегти календар із подіями в закладки`;
+        }
+    });
+}
+
+let lastStageW = 0;
+function relayout() {
+    const st = document.getElementById("calendar-stage");
+    if (!st) return;
+    const w = st.clientWidth;
+    if (w !== lastStageW) {
+        lastStageW = w;
         applyResponsiveScaling();
     }
+    syncTopSpacer();
+}
 
-    function checkImg(src) {
-        return new Promise((res) => {
-            const img = new Image();
-            img.onload = () => res(img.naturalWidth > 0);
-            img.onerror = () => res(false);
-            img.src = `${src}?_t=${Date.now()}`;
-        });
+window.addEventListener("resize", relayout);
+window.addEventListener("load", relayout);
+if (window.ResizeObserver) {
+    const shellEl = document.getElementById("widget-shell");
+    const topBarEl = document.getElementById("fixed-top-bar");
+    if (shellEl) new ResizeObserver(relayout).observe(shellEl);
+    if (topBarEl) new ResizeObserver(syncTopSpacer).observe(topBarEl);
+}
+setTimeout(relayout, 300);
+setTimeout(relayout, 1200);
+
+renderChips();
+generate();
+verifyAssets();
+
+(function () {
+    const colorSel = document.getElementById("custom-event-color");
+    if (!colorSel) return;
+    function syncSelectBg() {
+        colorSel.style.backgroundColor = colorSel.value;
+        colorSel.style.color = "#0f172a";
     }
-
-    async function verifyAssets() {
-        const [cOk, tOk] = await Promise.all([
-            checkImg("https://detectfraud.github.io/calendar/img/cross.png"),
-            checkImg("https://detectfraud.github.io/calendar/img/trident.png")
-        ]);
-        document.body.classList.toggle("missing-cross", !cOk);
-        document.body.classList.toggle("missing-trident", !tOk);
-        document.body.classList.remove("missing-moon");
-    }
-
-    function triggerDownload(blob, filename) {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
-
-    async function downloadPdf(year) {
-        if (!window.html2canvas || !window.jspdf || !window.jspdf.jsPDF) {
-            window.print();
-            return;
-        }
-        const modal = document.getElementById("pdf-modal");
-        const fill = document.getElementById("pdf-fill");
-        const sub = document.getElementById("pdf-sub");
-        const step = document.getElementById("pdf-step");
-        const pct = document.getElementById("pdf-pct");
-
-        const sandbox = document.createElement("div");
-        sandbox.style.cssText = "position:fixed; left:-99999px; top:0; width:297mm; background:#ffffff; z-index:-1;";
-        document.body.appendChild(sandbox);
-
-        modal.classList.add("active");
-        try {
-            const { jsPDF } = window.jspdf;
-            const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-            const sourcePages = Array.from(document.querySelectorAll("#calendar-render .page"));
-
-            for (let i = 0; i < sourcePages.length; i++) {
-                const p = Math.round((i / sourcePages.length) * 100);
-                fill.style.width = `${p}%`;
-                pct.textContent = `${p}%`;
-                step.textContent = `${i} / ${sourcePages.length}`;
-                sub.textContent = i < 12 ? `Місяць: ${monthsData[i]?.n || i + 1}` : `Список свят — стор. ${i - 11}`;
-
-                const clone = sourcePages[i].cloneNode(true);
-                clone.style.width = "297mm";
-                clone.style.height = "209.5mm";
-                clone.style.transform = "none";
-                clone.style.margin = "0";
-                sandbox.innerHTML = "";
-                sandbox.appendChild(clone);
-
-                const canvas = await window.html2canvas(clone, {
-                    scale: 2,
-                    width: Math.round(PAGE_W_PX),
-                    height: Math.round(PAGE_H_PX),
-                    windowWidth: Math.round(PAGE_W_PX),
-                    windowHeight: Math.round(PAGE_H_PX),
-                    useCORS: true,
-                    backgroundColor: "#ffffff"
-                });
-
-                if (i > 0) pdf.addPage("a4", "landscape");
-                pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 297, 210);
-
-                const donePct = Math.round(((i + 1) / sourcePages.length) * 100);
-                fill.style.width = `${donePct}%`;
-                pct.textContent = `${donePct}%`;
-                step.textContent = `${i + 1} / ${sourcePages.length}`;
-            }
-            pdf.save(`calendar-${year}-A4-landscape.pdf`);
-        } finally {
-            sandbox.remove();
-            setTimeout(() => modal.classList.remove("active"), 250);
-        }
-    }
-
-    function getPrintablePagesHtml() {
-        return Array.from(document.querySelectorAll("#calendar-render .page")).map(p => p.outerHTML).join("\n");
-    }
-
-    function getBaseExportStyles() {
-        return `@page{size:A4 landscape;margin:0;}*{box-sizing:border-box;}body{margin:0;padding:0;font-family:'Arial Black',Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;}.page{width:297mm;height:204mm;margin:0 auto;background:#fff;display:flex;flex-direction:column;align-items:center;page-break-after:always;break-after:page;position:relative;overflow:hidden;}.page:last-child{page-break-after:auto;break-after:auto;}.month-header{width:280mm;height:14mm;margin-top:4.5mm;margin-bottom:2.5mm;display:flex;align-items:center;justify-content:center;gap:20px;}.month-title{font-size:27pt;font-weight:bold;text-transform:uppercase;display:flex;align-items:center;gap:25px;line-height:1;}.month-emoji{font-size:30pt;opacity:.85;line-height:1;}.mirror{transform:scaleX(-1);display:inline-block;}.calendar-grid{display:grid;grid-template-columns:repeat(7,40mm);border-left:.5mm solid #000;border-top:.5mm solid #000;}.weekday-name,.cell{width:40mm;border-right:.5mm solid #000;border-bottom:.5mm solid #000;display:flex;align-items:center;justify-content:center;}.weekday-name{height:10mm;font-weight:bold;font-size:14pt;}.cell{height:28mm;position:relative;}.col-5 .date-num,.col-6 .date-num{color:#c00000;}.date-num{font-size:52pt;font-weight:bold;line-height:1;z-index:2;position:relative;}.date-num.outline{color:transparent;-webkit-text-stroke:1pt black;}.is-holiday .date-num{text-decoration:underline;color:#BB0102!important;}.main-h,.main-c{background-color:#DA9697!important;}.main-l .date-num{text-decoration:underline;}.event-emoji-bl{position:absolute;bottom:1.2mm;left:1.5mm;font-size:14pt;line-height:1;z-index:3;}.icon{position:absolute;top:1mm;left:1.5mm;font-size:14pt;line-height:1;z-index:3;}.moon-unit{position:absolute;top:1.5mm;right:1.5mm;width:6mm;height:6mm;display:flex;align-items:center;justify-content:center;z-index:3;}.moon-unit img{width:100%;height:100%;object-fit:contain;display:block;}.moon-fallback{font-size:5mm;line-height:1;display:block;}.col-0{background-color:#a8d08d;}.col-1{background-color:#9bc2e6;}.col-2{background-color:#E2B478;}.col-3{background-color:#c5a3df;}.col-4{background-color:#ffe699;}.col-5{background-color:#f4b084;}.col-6{background-color:#E6B8B8;}.holiday-container{height:28mm;background-color:#fffaf0;display:flex;flex-direction:column;justify-content:flex-start;padding:1.2mm 2.5mm;color:#604E7A;overflow:hidden;font-weight:bold;line-height:1.15;white-space:nowrap;gap:1.2mm;}.calendar-grid .holiday-container{border-right:.5mm solid #000;border-bottom:.5mm solid #000;}.full-width{width:280mm;border-left:.5mm solid #000;border-right:.5mm solid #000;border-bottom:.5mm solid #000;}.easter-font{font-family:'Bernard MT Condensed','Arial Black',sans-serif!important;font-size:50pt;font-weight:normal;line-height:1;-webkit-text-stroke:1pt gold;}.state-icon.trident{display:inline-block;width:2em;height:2em;background:url("https://detectfraud.github.io/calendar/img/trident.png") no-repeat center/contain;vertical-align:middle;}.rel-icon.cross{display:inline-block;width:1.6em;height:1.6em;background:url("https://detectfraud.github.io/calendar/img/cross.png") no-repeat center/contain;vertical-align:middle;}.holidays-sheet{width:100%;height:100%;padding:6mm 14mm;display:flex;flex-direction:column;justify-content:space-between;font-family:'Arial',sans-serif;background:#fff;}.holidays-sheet h1{text-align:center;color:#7ea85b;font-size:26pt;margin:0 0 2.5mm 0;font-weight:bold;line-height:1.1;}.hs-month-block{width:100%;margin-bottom:1.2mm;}.hs-month-name{text-align:center;font-weight:bold;font-size:13pt;margin-bottom:.6mm;line-height:1.15;}.hs-holiday-box{padding:4px 14px;font-size:10.5pt;line-height:1.22;font-weight:bold;color:#222;border-radius:3px;}.hs-red-bold-italic{color:#ff0000;font-style:italic;font-weight:900;}.hs-m1 .hs-month-name{color:#3232FF;}.hs-m1 .hs-holiday-box{background-color:#b2b2ff;}.hs-m2 .hs-month-name{color:#707070;}.hs-m2 .hs-holiday-box{background-color:#d1d1d6;}.hs-m3 .hs-month-name{color:#00BFFF;}.hs-m3 .hs-holiday-box{background-color:#9bdfff;}.hs-m4 .hs-month-name{color:#FF7F8C;}.hs-m4 .hs-holiday-box{background-color:#c9e2b3;}.hs-m5 .hs-month-name{color:#2DEDB6;}.hs-m5 .hs-holiday-box{background-color:#96e05d;}.hs-m6 .hs-month-name{color:#32CD32;}.hs-m6 .hs-holiday-box{background-color:#72b332;}.hs-m7 .hs-month-name{color:#008000;}.hs-m7 .hs-holiday-box{background-color:#00cc44;}.hs-m8 .hs-month-name{color:#7FA87F;}.hs-m8 .hs-holiday-box{background-color:#5d7a44;color:#fff;}.hs-m9 .hs-month-name{color:#808000;}.hs-m9 .hs-holiday-box{background-color:#ccff00;}.hs-m10 .hs-month-name{color:#DBB600;}.hs-m10 .hs-holiday-box{background-color:#ffd966;}.hs-m11 .hs-month-name{color:#895353;}.hs-m11 .hs-holiday-box{background-color:#cc8400;}.hs-m12 .hs-month-name{color:#6e6e6e;}.hs-m12 .hs-holiday-box{background-color:#aeaaaa;}`;
-    }
-
-    function downloadHtml(year) {
-        const docHtml = `<!DOCTYPE html><html lang="uk"><head><meta charset="UTF-8"><title>Календар ${year}</title><style>${getBaseExportStyles()}</style></head><body>${getPrintablePagesHtml()}</body></html>`;
-        triggerDownload(new Blob([docHtml], { type: "text/html;charset=utf-8" }), `calendar-${year}-A4-landscape.html`);
-    }
-
-    function runExport(fmt) {
-        const year = parseInt(document.getElementById("year-select").value, 10) || 2027;
-        document.getElementById("download-dropdown").classList.remove("open");
-        if (fmt === "pdf") downloadPdf(year);
-        else if (fmt === "html") downloadHtml(year);
-    }
-
-    const yearSelect = document.getElementById("year-select");
-    for (let y = 2026; y <= 2040; y++) {
-        const opt = document.createElement("option");
-        opt.value = y;
-        opt.textContent = y;
-        if (y === 2027) opt.selected = true;
-        yearSelect.appendChild(opt);
-    }
-
-    const guideBtn = document.getElementById("btn-guide");
-    const guideDrawer = document.getElementById("guide-drawer");
-    const closeGuideBtn = document.getElementById("btn-close-guide");
-
-    function toggleGuide(forceState) {
-        const nextOpen = typeof forceState === "boolean" ? forceState : !guideDrawer.classList.contains("open");
-        guideDrawer.classList.toggle("open", nextOpen);
-        guideBtn.setAttribute("aria-expanded", String(nextOpen));
-        syncTopSpacer();
-        setTimeout(() => { syncTopSpacer(); notifyParentHeight(); }, 380);
-    }
-
-    guideBtn.addEventListener("click", () => toggleGuide());
-    closeGuideBtn.addEventListener("click", () => toggleGuide(false));
-
-    document.querySelectorAll(".preset-btn").forEach((btn) => {
+    colorSel.addEventListener("change", syncSelectBg);
+    document.querySelectorAll(".preset-btn").forEach(btn => {
         btn.addEventListener("click", () => {
-            document.getElementById("custom-event-color").value = btn.dataset.color || "#7dd3fc";
-            document.getElementById("custom-event-repeat").checked = btn.dataset.repeat === "1";
-            const titleEl = document.getElementById("custom-event-title");
-            titleEl.value = btn.dataset.prefix || "";
-            titleEl.dataset.emoji = btn.dataset.emoji || "";
-            titleEl.focus();
+            setTimeout(syncSelectBg, 0);
         });
     });
-
-    document.getElementById("custom-event-date").value = "2027-01-01";
-    document.getElementById("custom-event-form").addEventListener("submit", (e) => {
-        e.preventDefault();
-        const dt = document.getElementById("custom-event-date").value;
-        const titleEl = document.getElementById("custom-event-title");
-        const ti = titleEl.value.trim();
-        const co = document.getElementById("custom-event-color").value;
-        const re = document.getElementById("custom-event-repeat").checked;
-        if (!dt || !ti) return;
-        const emo = titleEl.dataset.emoji || extractEmojiFromTitle(ti);
-        customEvents.push({
-            id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-            date: dt,
-            title: ti,
-            color: co,
-            emoji: emo,
-            repeatYearly: re
-        });
-        saveCustomEvents();
-        renderChips();
-        titleEl.value = "";
-        delete titleEl.dataset.emoji;
-        generate();
-    });
-
-    const copyEvUrlBtn = document.getElementById("btn-copy-ev-url");
-    const bookmarkEvUrlBtn = document.getElementById("btn-bookmark-ev-url");
-    const evUrlStatusEl = document.getElementById("ev-url-status");
-
-    if (copyEvUrlBtn) {
-        copyEvUrlBtn.addEventListener("click", () => {
-            const shareUrl = buildCurrentEventsUrl();
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(shareUrl).then(() => {
-                    if (evUrlStatusEl) evUrlStatusEl.textContent = "Посилання скопійовано";
-                }).catch(() => {
-                    if (evUrlStatusEl) evUrlStatusEl.textContent = shareUrl;
-                });
-            } else if (evUrlStatusEl) {
-                evUrlStatusEl.textContent = shareUrl;
-            }
-        });
-    }
-
-    if (bookmarkEvUrlBtn) {
-        bookmarkEvUrlBtn.addEventListener("click", () => {
-            const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
-            const shortcut = isMac ? "Cmd + D" : "Ctrl + D";
-            if (evUrlStatusEl) {
-                evUrlStatusEl.textContent = `Натисни ${shortcut}, щоб зберегти календар із подіями в закладки`;
-            }
-        });
-    }
-
-    renderChips();
-    generate();
-    verifyAssets();
-
-    (function () {
-        const colorSel = document.getElementById("custom-event-color");
-        if (!colorSel) return;
-        function syncSelectBg() {
-            colorSel.style.backgroundColor = colorSel.value;
-            colorSel.style.color = "#0f172a";
-        }
-        colorSel.addEventListener("change", syncSelectBg);
-        document.querySelectorAll(".preset-btn").forEach(btn => {
-            btn.addEventListener("click", () => {
-                setTimeout(syncSelectBg, 0);
-            });
-        });
-        syncSelectBg();
-    })();
-
+    syncSelectBg();
+})();
     
 </script>
     <script src="https://cdn.jsdelivr.net/gh/vibosoba/knop@main/script.js"></script>
