@@ -1155,14 +1155,23 @@ function syncTopSpacer() {
 function renderChips() {
     const box = document.getElementById("custom-events-chips");
     box.innerHTML = "";
+    const selectedYear = parseInt(document.getElementById("year-select")?.value, 10) || 2027;
+
     customEvents.forEach((ev) => {
         const chip = document.createElement("div");
         chip.className = "ev-chip";
         chip.style.backgroundColor = ev.color || "#7dd3fc";
-        const emo = ev.emoji || extractEmojiFromTitle(ev.title);
-        const dateParts = String(ev.date || "").split("-");
-        const shortDate = dateParts.length === 3 ? `${dateParts[2]}-${dateParts[1]}` : ev.date;
-        chip.innerHTML = `<span>${escapeHtml(emo)}</span> <strong>${escapeHtml(shortDate)}:</strong> <span>${escapeHtml(ev.title)}</span> <button type="button" data-id="${escapeHtml(ev.id)}" title="Видалити">×</button>`;
+
+        const p = String(ev.date || "").split("-");
+        const evYear = p.length === 3 ? parseInt(p[0], 10) : selectedYear;
+        const isMismatchYear = !ev.repeatYearly && !isNaN(evYear) && evYear !== selectedYear;
+
+        const baseEmo = ev.emoji || extractEmojiFromTitle(ev.title);
+        const cleanTitle = String(ev.title || "").replace(baseEmo, "").trim();
+        const badgeText = isMismatchYear ? "?!" : baseEmo;
+        const shortDate = p.length === 3 ? `${p[2]}-${p[1]}` : ev.date;
+
+        chip.innerHTML = `<span>${escapeHtml(badgeText)}</span> <strong>${escapeHtml(shortDate)}:</strong> <span>${escapeHtml(cleanTitle || ev.title)}</span> <button type="button" data-id="${escapeHtml(ev.id)}" title="Видалити">×</button>`;
         chip.querySelector("button").addEventListener("click", () => {
             customEvents = customEvents.filter(x => x.id !== ev.id);
             saveCustomEvents();
