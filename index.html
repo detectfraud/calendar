@@ -1128,13 +1128,14 @@ const MM_TO_PX = 3.7795275591;
         return out;
     }
 
-    function syncTopSpacer() {
-        const bar = document.getElementById("fixed-top-bar");
-        const spacer = document.getElementById("top-spacer");
-        if (bar && spacer) {
-            spacer.style.height = `${bar.offsetHeight}px`;
-        }
+function syncTopSpacer() {
+    const bar = document.getElementById("fixed-top-bar");
+    const spacer = document.getElementById("top-spacer");
+    if (bar && spacer) {
+        const h = Math.min(bar.offsetHeight, 360);
+        spacer.style.height = `${h}px`;
     }
+}
 
     function renderChips() {
         const box = document.getElementById("custom-events-chips");
