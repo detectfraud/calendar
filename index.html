@@ -970,14 +970,14 @@
         <span>Рік:</span>
         <select id="year-select"></select>
     </label>
-    <label class="pill"><input type="checkbox" id="chk-cross" checked><span>хрест</span></label>
-    <label class="pill"><input type="checkbox" id="chk-trident" checked><span>тризуб</span></label>
-    <label class="pill"><input type="checkbox" id="chk-moon"><span>Фази місяця</span></label>
-    <label class="pill"><input type="checkbox" id="chk-holidays-2p"><span>Список свят</span></label>
+    <label class="pill"><input type="checkbox" id="chk-cross" checked><span title="Хрест">Хрест</span></label>
+    <label class="pill"><input type="checkbox" id="chk-trident" checked><span title="Тризуб">Тризуб</span></label>
+    <label class="pill"><input type="checkbox" id="chk-moon"><span title="Фази місяця">Фази місяця</span></label>
+    <label class="pill"><input type="checkbox" id="chk-holidays-2p"><span title="Список свят">Свята</span></label>
     <!-- [ZODIAC-COMBO-HTML-START] Чекбокс та кнопка символу року -->
     <div class="zodiac-combo">
         <input type="checkbox" id="chk-zodiac">
-        <button type="button" class="btn-zodiac-action" id="btn-zodiac-picker" disabled>Символ року</button>
+        <button type="button" class="btn-zodiac-action" id="btn-zodiac-picker" disabled title="Символ року">Символи</button>
     </div>
     <!-- [ZODIAC-COMBO-HTML-END] -->
 </div>
@@ -986,7 +986,7 @@
                     <button type="button" class="btn btn-info" id="btn-guide" aria-expanded="false" style="width:auto;">Інструкція</button>
 
                     <div class="dropdown" id="download-dropdown">
-                        <button type="button" class="btn btn-dl-main" id="btn-dl-default" data-format="html" style="width:auto;">Скачати (HTML)</button>
+                        <button type="button" class="btn btn-dl-main" id="btn-dl-default" data-format="html" style="width:auto;" title="Скачати (HTML)">Скачати</button>
                         <button type="button" class="btn btn-dl-toggle" id="btn-dl-toggle" aria-label="Формати" style="width:auto;">▾</button>
                         <div class="dropdown-menu">
                             <button type="button" class="dropdown-item" data-format="html">HTML</button>
