@@ -965,22 +965,22 @@
    <div class="widget-shell" id="widget-shell">
         <div class="fixed-top-bar" id="fixed-top-bar">
             <div class="cal-toolbar">
-                <div class="cal-group">
-                    <label class="pill" for="year-select">
-                        <span>Рік:</span>
-                        <select id="year-select"></select>
-                    </label>
-                    <label class="pill"><input type="checkbox" id="chk-cross" checked><span>хрест</span></label>
-                    <label class="pill"><input type="checkbox" id="chk-trident" checked><span>тризуб</span></label>
-                    <label class="pill"><input type="checkbox" id="chk-moon" checked><span>Фази місяця</span></label>
-                    <label class="pill"><input type="checkbox" id="chk-holidays-2p" checked><span>Список свят</span></label>
-                    <!-- [ZODIAC-COMBO-HTML-START] Чекбокс та кнопка символу року -->
-                    <div class="zodiac-combo">
-                        <input type="checkbox" id="chk-zodiac" checked>
-                        <button type="button" class="btn-zodiac-action" id="btn-zodiac-picker">Обрати символ</button>
-                    </div>
-                    <!-- [ZODIAC-COMBO-HTML-END] -->
-                </div>
+<div class="cal-group">
+    <label class="pill" for="year-select">
+        <span>Рік:</span>
+        <select id="year-select"></select>
+    </label>
+    <label class="pill"><input type="checkbox" id="chk-cross" checked><span>хрест</span></label>
+    <label class="pill"><input type="checkbox" id="chk-trident" checked><span>тризуб</span></label>
+    <label class="pill"><input type="checkbox" id="chk-moon"><span>Фази місяця</span></label>
+    <label class="pill"><input type="checkbox" id="chk-holidays-2p"><span>Список свят</span></label>
+    <!-- [ZODIAC-COMBO-HTML-START] Чекбокс та кнопка символу року -->
+    <div class="zodiac-combo">
+        <input type="checkbox" id="chk-zodiac">
+        <button type="button" class="btn-zodiac-action" id="btn-zodiac-picker" disabled>Символ року</button>
+    </div>
+    <!-- [ZODIAC-COMBO-HTML-END] -->
+</div>
 
                 <div class="cal-group">
                     <button type="button" class="btn btn-info" id="btn-guide" aria-expanded="false" style="width:auto;">Інструкція</button>
@@ -1936,6 +1936,12 @@ function runExport(fmt) {
     else if (fmt === "html") downloadHtml(year);
 }
 
+// При першому відкритті / завантаженні сторінки ці чекбокси без галочок
+["chk-moon", "chk-holidays-2p", "chk-zodiac"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.checked = false;
+});
+
 populateYearOptions(2027);
 
 const yearSelectEl = document.getElementById("year-select");
@@ -2246,4 +2252,3 @@ if (printBtn) {
 
 </body>
 </html>
-
