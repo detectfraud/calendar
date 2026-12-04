@@ -1606,6 +1606,14 @@ for (let y = 2026; y <= 2040; y++) {
     yearSelect.appendChild(opt);
 }
 
+const yearSelectEl = document.getElementById("year-select");
+if (yearSelectEl) {
+    yearSelectEl.addEventListener("change", () => {
+        renderChips();
+        generate();
+    });
+}    
+    
 const guideBtn = document.getElementById("btn-guide");
 const guideDrawer = document.getElementById("guide-drawer");
 const closeGuideBtn = document.getElementById("btn-close-guide");
