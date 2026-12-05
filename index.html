@@ -126,6 +126,28 @@
         .pill:hover { background: #475569; }
         .pill input[type="checkbox"] { accent-color: #3b82f6; cursor: pointer; }
 
+        .pill-icon-wrap {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 16px;
+            height: 16px;
+            line-height: 1;
+        }
+
+        .pill-icon-img {
+            width: 16px;
+            height: 16px;
+            object-fit: contain;
+            display: block;
+        }
+
+        .pill-icon-fb {
+            font-size: 13px;
+            line-height: 1;
+            font-weight: 900;
+        }
+
         /* Перемикач року Назад / Вперед */
         .year-stepper {
             display: inline-flex;
@@ -1011,10 +1033,10 @@
                         <span class="year-display" id="year-display">2027</span>
                         <button type="button" class="year-step-btn" id="btn-year-next" title="Наступний рік">→</button>
                     </div>
-                    <label class="pill"><input type="checkbox" id="chk-cross" checked><span>хрест</span></label>
-                    <label class="pill"><input type="checkbox" id="chk-trident" checked><span>тризуб</span></label>
+                    <label class="pill" title="хрест"><input type="checkbox" id="chk-cross" checked><span class="pill-icon-wrap"><img class="pill-icon-img" src="https://detectfraud.github.io/calendar/img/cross.png" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='inline';" title="Хрест"><span class="pill-icon-fb" style="display:none;">☦</span></span></label>
+                    <label class="pill" title="тризуб"><input type="checkbox" id="chk-trident" checked><span class="pill-icon-wrap"><img class="pill-icon-img" src="https://detectfraud.github.io/calendar/img/trident.png" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='inline';" title="Тризуб"><span class="pill-icon-fb" style="display:none;">🇺🇦</span></span></label>
                     <label class="pill"><input type="checkbox" id="chk-moon"><span>Фази місяця</span></label>
-                    <label class="pill"><input type="checkbox" id="chk-holidays-2p"><span>Список свят</span></label>
+                    <label class="pill"><input type="checkbox" id="chk-holidays-2p"><span title="Список свят">Свята</span></label>
                     <!-- [ZODIAC-COMBO-HTML-START] Чекбокс та кнопка символу року -->
                     <div class="zodiac-combo">
                         <input type="checkbox" id="chk-zodiac">
@@ -1024,15 +1046,22 @@
                 </div>
 
                 <div class="cal-group">
-                    <button type="button" class="btn btn-info" id="btn-guide" aria-expanded="false" style="width:auto;">Інструкція</button>
+                    <button type="button" class="btn btn-info" id="btn-guide" aria-expanded="false" style="width:auto;">Пам'ятка</button>
 
                     <div class="dropdown" id="download-dropdown">
-                        <button type="button" class="btn btn-dl-main" id="btn-dl-default" data-format="html" style="width:auto;">Скачати (HTML)</button>
+                        <button type="button" class="btn btn-dl-main" id="btn-dl-default" data-format="html" style="width:auto;" title="Скачати (HTML)">Скачати</button>
                         <button type="button" class="btn btn-dl-toggle" id="btn-dl-toggle" aria-label="Формати" style="width:auto;">▾</button>
                         <div class="dropdown-menu">
                             <button type="button" class="dropdown-item" data-format="html">HTML</button>
                             <button type="button" class="dropdown-item" data-format="pdf">PDF</button>
                         </div>
+
+                <div class="url-bookmark-bar" id="url-bookmark-bar" style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:6px; font-size:12px;">
+                    <button type="button" class="btn" id="btn-copy-ev-url" style="height:28px; padding:0 10px; background:#e2e8f0; color:#0f172a; width:auto;" title="Копіювати URL з подіями">Копіювати URL</button>
+                    <button type="button" class="btn" id="btn-bookmark-ev-url" style="height:28px; padding:0 10px; background:#fef3c7; color:#78350f; border:1px solid #f59e0b; width:auto;">Зберегти в закладки</button>
+                    <span id="ev-url-status" style="font-weight:600; color:#334155;"></span>
+                </div>
+
                     </div>
 
                     <button type="button" class="btn btn-print" id="btn-print" style="width:auto;">Друк</button>
@@ -1093,11 +1122,7 @@
 
                 <div class="events-chips" id="custom-events-chips"></div>
 
-                <div class="url-bookmark-bar" id="url-bookmark-bar" style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:6px; font-size:12px;">
-                    <button type="button" class="btn" id="btn-copy-ev-url" style="height:28px; padding:0 10px; background:#e2e8f0; color:#0f172a; width:auto;">Копіювати посилання з подіями</button>
-                    <button type="button" class="btn" id="btn-bookmark-ev-url" style="height:28px; padding:0 10px; background:#fef3c7; color:#78350f; border:1px solid #f59e0b; width:auto;">Зберегти в закладки (Ctrl+D)</button>
-                    <span id="ev-url-status" style="font-weight:600; color:#334155;"></span>
-                </div>
+
             </div>
         </div>
 
