@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+html_content = r"""<!DOCTYPE html>
 <html lang="uk">
 <head>
     <meta charset="UTF-8">
@@ -1131,7 +1131,7 @@
             <div class="zodiac-drawer-wrap" id="zodiac-drawer">
                 <div class="zodiac-drawer-row">
                     <button type="button" class="btn" id="btn-zodiac-prev" style="background:#e2e8f0; color:#0f172a; height:30px; padding:0 10px;">← Попередня</button>
-                    <span class="zodiac-counter" id="zodiac-counter">1 / 15</span>
+                    <span class="zodiac-counter" id="zodiac-counter">1 / 16</span>
                     <button type="button" class="btn" id="btn-zodiac-next" style="background:#2563eb; color:#ffffff; height:30px; padding:0 10px;">Далі →</button>
                     <label class="btn" style="background:#e2e8f0; color:#0f172a; height:30px; padding:0 10px; cursor:pointer;">
                         📁 Свій файл
@@ -1352,10 +1352,14 @@ function isZodiacGalleryAllowed(year) {
 }
 
 function getZodiacPackUrls(year) {
+    const meta = getZodiacMeta(year);
     const count = ZODIAC_YEAR_COUNTS[year] || 15;
     const list = [];
     for (let i = 1; i <= count; i++) {
         list.push(`${ZODIAC_BASE_URL}${year}/${String(i).padStart(2, "0")}.png`);
+    }
+    if (!list.includes(meta.symbolImgSrc)) {
+        list.unshift(meta.symbolImgSrc);
     }
     return list;
 }
@@ -1379,7 +1383,7 @@ function getActiveZodiacConfig(year) {
     const galleryAllowed = isZodiacGalleryAllowed(year);
     const pack = getZodiacPackUrls(year);
     const vIdx = zodiacVariantIdxByYear[String(year)] || 0;
-    const packUrl = pack[vIdx % pack.length] || "";
+    const packUrl = pack[vIdx % pack.length] || meta.symbolImgSrc;
     const customSrc = zodiacCustomSrcByYear[String(year)];
     const savedSrc = readSavedZodiacMap()[String(year)]?.src || "";
 
@@ -1392,6 +1396,7 @@ function getActiveZodiacConfig(year) {
         year,
         galleryAllowed,
         src: activeSrc,
+        fallbackSrc: meta.symbolImgSrc,
         packCount: pack.length,
         variantNum: (vIdx % pack.length) + 1
     };
@@ -1399,9 +1404,12 @@ function getActiveZodiacConfig(year) {
 
 function buildZodiacPageHtml(year) {
     const cfg = getActiveZodiacConfig(year);
+    const onErr = cfg.src !== cfg.fallbackSrc
+        ? `if(this.dataset.fb){this.style.display='none';this.nextElementSibling.style.display='block';}else{this.dataset.fb='1';this.src='${escapeHtml(cfg.fallbackSrc)}';}`
+        : `this.style.display='none';this.nextElementSibling.style.display='block';`;
     return `<div class="zodiac-page-sheet">
         <div class="zodiac-page-media">
-            <img class="zodiac-page-img" src="${escapeHtml(cfg.src)}" alt="${escapeHtml(cfg.caption)}" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+            <img class="zodiac-page-img" src="${escapeHtml(cfg.src)}" alt="${escapeHtml(cfg.caption)}" onerror="${onErr}">
             <span class="zodiac-page-emoji" style="display:none;">${cfg.emoji}</span>
         </div>
         <div class="zodiac-page-caption">${escapeHtml(cfg.caption)}</div>
@@ -2585,3 +2593,9 @@ if (printBtn) {
 
 </body>
 </html>
+"""
+
+with open("index.html", "w", encoding="utf-8") as f:
+    f.write(html_content)
+
+print("Saved index.html successfully, size:", len(html_content))
